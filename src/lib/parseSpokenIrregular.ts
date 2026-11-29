@@ -3,6 +3,7 @@ import {
   canonicalizeIrrWord,
   irrExpectedForms,
   irrSlotCount,
+  irrVerbForms,
   type IrrVerbDef,
 } from './irregularVerbs';
 import { editDistance, judgeIrrAnswer } from './irregularComposer';
@@ -72,6 +73,15 @@ function skeleton(key: string): string {
   return key.replace(/[aeiou]/g, '');
 }
 
+/**
+ * Les consonnes écrites d'un mot, sans les doubles ni le rapprochement des
+ * sonores et des sourdes de soundKey : ce qui reste quand seules les voyelles
+ * changent (« ran » et « run », mais pas « send » et « sent »).
+ */
+function consonants(word: string): string {
+  return word.replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+}
+
 /** Écart toléré entre deux clés : une lettre, deux à partir de quatre. */
 function tolerance(key: string): number {
   return key.length <= 3 ? 1 : 2;
@@ -86,10 +96,27 @@ function soundsLike(key: string, expectedKey: string): boolean {
   return editDistance(a, b) <= (Math.max(a.length, b.length) >= 3 ? 1 : 0);
 }
 
-const withKey = (form: string) => ({ form, key: soundKey(form) });
-type Keyed = ReturnType<typeof withKey>;
+let inventory: Set<string> | null = null;
+const isIrrForm = (word: string) => (inventory ??= allIrrForms()).has(word);
 
-let inventory: Keyed[] | null = null;
+/**
+ * Les formes du verbe et ses sur-régularisations (« goed », « runned »,
+ * « flied ») : dites, ce sont des réponses de l'enfant, jamais des inventions.
+ * Avec leur clé de prononciation, calculées une fois par verbe : l'appariement
+ * tourne à chaque résultat intermédiaire.
+ */
+const ownCache = new WeakMap<IrrVerbDef, { form: string; key: string }[]>();
+function ownWords(def: IrrVerbDef): { form: string; key: string }[] {
+  let own = ownCache.get(def);
+  if (!own) {
+    const k = def.key;
+    const words = [...irrVerbForms(def), `${k}ed`, `${k}d`, `${k}${k.at(-1)}ed`, k.replace(/y$/, 'ied')];
+    own = [...new Set(words)].map((form) => ({ form, key: soundKey(form) }));
+    ownCache.set(def, own);
+  }
+  return own;
+}
+const isOwnWord = (word: string, def: IrrVerbDef) => ownWords(def).some((o) => o.form === word);
 
 /**
  * Le mot entendu, ou la forme qu'il était censé être.
@@ -99,34 +126,48 @@ let inventory: Keyed[] | null = null;
  *   exactement comme une forme attendue (« ridden » pour « written »).
  * - Tout autre mot est une invention de la reconnaissance : il devient la
  *   forme du verbe la plus proche — une forme attendue dès qu'il en a les
- *   consonnes, les autres à une ou deux lettres de clé près —, et seulement à
- *   défaut celle d'un autre verbe. À écart égal, une forme attendue l'emporte
- *   (c'est elle que l'enfant cherchait à dire, plutôt que son infinitif), puis
- *   une forme pas encore dite — « sing sang song » : « song » est aussi près
- *   de sang que de sung, mais sang vient d'être dit.
+ *   consonnes, les autres à une ou deux lettres de clé près. À écart égal, une
+ *   forme attendue l'emporte (c'est elle que l'enfant cherchait à dire, plutôt
+ *   que son infinitif), puis une forme pas encore dite — « sing sang song » :
+ *   « song » est aussi près de sang que de sung, mais sang vient d'être dit.
+ *   Loin de toutes, il reste tel quel : jamais la forme d'un autre verbe, qui
+ *   en ferait une erreur (« fly through flow » donnait « throw » pour fly,
+ *   journal vocal du 26/11/2026). Cf. irrVoiceVerdict.
  */
 function snapToForm(word: string, def: IrrVerbDef, said: readonly string[]): string {
-  // Sur-régularisations du verbe : « goed » doit rester « goed ».
-  const own = [def.key, ...def.preterite, ...def.participle, `${def.key}ed`, `${def.key}d`];
-  if (own.includes(word)) return word;
+  if (isOwnWord(word, def)) return word;
   const expected = irrExpectedForms(def);
   const key = soundKey(word);
-  inventory ??= [...allIrrForms()].map(withKey);
-  if (inventory.some((c) => c.form === word)) return expected.find((form) => soundKey(form) === key) ?? word;
+  if (isIrrForm(word)) return expected.find((form) => soundKey(form) === key) ?? word;
 
-  const closest = (candidates: Keyed[]) => {
-    let best: { form: string; rank: number[] } | null = null;
-    for (const { form, key: formKey } of candidates) {
-      const distance = editDistance(key, formKey);
-      const isExpected = expected.includes(form);
-      if (distance > tolerance(key) && !(isExpected && soundsLike(key, formKey))) continue;
-      const rank = [distance, isExpected ? 0 : 1, said.includes(form) ? 1 : 0];
-      const i = best ? rank.findIndex((x, j) => x !== best!.rank[j]) : 0;
-      if (!best || (i >= 0 && rank[i] < best.rank[i])) best = { form, rank };
-    }
-    return best?.form;
-  };
-  return closest(own.map(withKey)) ?? closest(inventory) ?? word;
+  let best: { form: string; rank: number[] } | null = null;
+  for (const { form, key: formKey } of ownWords(def)) {
+    const distance = editDistance(key, formKey);
+    const isExpected = expected.includes(form);
+    if (distance > tolerance(key) && !(isExpected && soundsLike(key, formKey))) continue;
+    const rank = [distance, isExpected ? 0 : 1, said.includes(form) ? 1 : 0];
+    const i = best ? rank.findIndex((x, j) => x !== best!.rank[j]) : 0;
+    if (!best || (i >= 0 && rank[i] < best.rank[i])) best = { form, rank };
+  }
+  return best?.form ?? word;
+}
+
+/**
+ * Deux formes soudées en un mot : « where warworn » pour « wear, wore, worn »
+ * (journal vocal du 26/11/2026), la reconnaissance n'ayant pas entendu la
+ * pause. Un mot qui n'est aucune forme et se coupe en deux formes du verbe,
+ * homophones compris (« war » pour « wore »), compte pour les deux.
+ */
+function unweld(w: string, def: IrrVerbDef): string[] {
+  const forms = irrVerbForms(def);
+  if (forms.includes(w) || isIrrForm(w)) return [w];
+  for (let i = 2; i <= w.length - 2; i++) {
+    const first = canonicalizeIrrWord(w.slice(0, i), def);
+    if (!forms.includes(first)) continue;
+    const second = canonicalizeIrrWord(w.slice(i), def);
+    if (forms.includes(second)) return [first, second];
+  }
+  return [w];
 }
 
 /**
@@ -135,7 +176,7 @@ function snapToForm(word: string, def: IrrVerbDef, said: readonly string[]): str
  * 21/10/2026 : « begin began begin » ou « begin began began », à chaque fois).
  * Juste derrière le prétérit, dans le même énoncé, l'infinitif compte pour le
  * participe : réciter « began, begin » n'est pas une erreur qu'on fait, alors
- * que « began, began » en est une (cf. irrParticipleUnheard).
+ * que « began, began » en est une (cf. irrVoiceVerdict).
  */
 function participleHeardAsBase(word: string, previous: string | undefined, def: IrrVerbDef): boolean {
   return def.family === 'iau' && word === def.key && previous === def.preterite[0];
@@ -149,8 +190,8 @@ function participleHeardAsBase(word: string, previous: string | undefined, def: 
  */
 export function irrSpokenWords(transcript: string, def: IrrVerbDef, said: readonly string[] = []): string[] {
   const out: string[] = [];
-  for (const raw of transcript.split(/[\s,.;!?-]+/)) {
-    const w = canonicalizeIrrWord(raw, def);
+  const words = transcript.split(/[\s,.;!?-]+/).flatMap((raw) => unweld(canonicalizeIrrWord(raw, def), def));
+  for (const w of words) {
     if (w === '' || FILLERS.has(w)) continue;
     out.push(participleHeardAsBase(w, out.at(-1), def) ? def.participle[0] : snapToForm(w, def, [...said, ...out]));
   }
@@ -222,13 +263,55 @@ export function irrFinalAnswer(words: string[], def: IrrVerbDef): string[] | nul
 }
 
 /**
- * Participe en u entendu comme le prétérit, derrière un prétérit juste
- * (« begin began began ») : c'est l'erreur classique, ou « begun » mal
- * transcrit. La voix ne peut pas trancher : ni juste ni faux, la question passe
- * au clavier. Renvoie les formes à y garder (le prétérit), ou null.
+ * Les cases de la réponse quand la voix ne peut pas la trancher, ou null. Elle
+ * ne le peut pas quand chaque forme fausse a les consonnes de la bonne et n'en
+ * diffère que par les voyelles : c'est ce que la reconnaissance confond
+ * (« ran » transcrit « run », « wore » transcrit « were », « begun » transcrit
+ * « began » ; journaux vocaux d'octobre et du 26/11/2026), et c'est aussi
+ * l'erreur classique (« began, began ») — impossible de savoir laquelle des
+ * deux on a entendue. Les formes justes restent dans leurs cases, les autres
+ * sont vides.
  */
-export function irrParticipleUnheard(answer: readonly string[], def: IrrVerbDef): string[] | null {
-  const [preterite, participle] = answer;
-  const unheard = def.family === 'iau' && preterite === def.preterite[0] && participle === preterite;
-  return unheard ? [preterite] : null;
+function undecidable(answer: readonly string[], def: IrrVerbDef): string[] | null {
+  const n = def.preterite.length;
+  const keep = answer.map((word, i) => {
+    const right = i < n ? [def.preterite[i]] : def.participle;
+    if (right.includes(word)) return word;
+    return right.some((r) => consonants(r) === consonants(word)) ? '' : null;
+  });
+  return keep.every((k) => k !== null) ? (keep as string[]) : null;
+}
+
+/** Ce que la voix permet de dire, à la fin d'un énoncé. */
+export type IrrVoiceVerdict =
+  /** Juste, ou fausse sur preuve : à juger. */
+  | { kind: 'answer'; answer: string[]; correct: boolean }
+  /** Il manque une forme : on attend la suite. */
+  | { kind: 'incomplete' }
+  /** Un mot inventé par la reconnaissance : l'enfant redit. */
+  | { kind: 'unheard' }
+  /** Indécidable à la voix : la question passe au clavier, `keep` dans ses cases. */
+  | { kind: 'keyboard'; keep: string[] };
+
+/**
+ * Le verdict de la voix sur les mots entendus. Une réponse n'est fausse que sur
+ * preuve d'erreur (cf. snapToForm) : un mot qui n'est ni une forme ni une
+ * sur-régularisation est une invention de la reconnaissance, qui ne prouve
+ * rien, et une forme qui ne diffère de la bonne que par ses voyelles ne se
+ * tranche qu'au clavier (cf. undecidable).
+ */
+export function irrVoiceVerdict(words: string[], def: IrrVerbDef): IrrVoiceVerdict {
+  const answer = irrFinalAnswer(words, def);
+  if (!answer) {
+    // « swim swim », « drink drink » : l'infinitif seul, répété — la
+    // reconnaissance y a ramené les deux formes, sans dire lesquelles.
+    const repeated = words.length >= 2 && words.every((w) => w === def.key);
+    const keep = repeated ? undecidable(Array<string>(irrSlotCount(def)).fill(def.key), def) : null;
+    return keep ? { kind: 'keyboard', keep } : { kind: 'incomplete' };
+  }
+  // judgeIrrAnswer et non irrVoiceCorrect, dont le garde de type viderait `answer` ensuite.
+  if (judgeIrrAnswer(def, answer, 'voice') === 'correct') return { kind: 'answer', answer, correct: true };
+  if (answer.some((w) => !isOwnWord(w, def) && !isIrrForm(w))) return { kind: 'unheard' };
+  const keep = undecidable(answer, def);
+  return keep ? { kind: 'keyboard', keep } : { kind: 'answer', answer, correct: false };
 }

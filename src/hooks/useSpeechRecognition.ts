@@ -44,6 +44,23 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// Le biais de phrases (`SpeechRecognition.phrases`) soufflerait à la
+// reconnaissance les mots attendus, mais Chrome ne l'offre qu'en reconnaissance
+// locale (`processLocally`), et on ne sait pas s'il l'offre sur Android. Le
+// journal vocal note donc ce que l'appareil sait faire, une fois par langue.
+const capabilitiesLogged = new Set<string>();
+function logCapabilities(Ctor: SpeechRecognitionCtor, lang: string): void {
+  if (capabilitiesLogged.has(lang)) return;
+  capabilitiesLogged.add(lang);
+  const proto = Ctor.prototype as object;
+  voiceLog('reco:caps', `phrases=${'phrases' in proto} processLocally=${'processLocally' in proto}`);
+  const available = (Ctor as unknown as { available?: (o: object) => Promise<string> }).available;
+  available?.call(Ctor, { langs: [lang], processLocally: true }).then(
+    (status) => voiceLog('reco:local', `${lang} ${status}`),
+    (err: unknown) => voiceLog('reco:local', `${lang} error ${String(err)}`),
+  );
+}
+
 export function isSpeechRecognitionSupported(): boolean {
   return getSpeechRecognitionCtor() !== null;
 }
@@ -203,6 +220,7 @@ export function useSpeechRecognition({
     }
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return null;
+    logCapabilities(Ctor, lang);
 
     const rec = new Ctor();
     rec.lang = lang;

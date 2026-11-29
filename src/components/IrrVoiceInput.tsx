@@ -6,10 +6,9 @@ import { voiceLog } from '../lib/voiceDebug';
 import {
   irrAccumulate,
   irrHeardForms,
-  irrFinalAnswer,
-  irrParticipleUnheard,
   irrSpokenAnswer,
   irrVoiceCorrect,
+  irrVoiceVerdict,
 } from '../lib/parseSpokenIrregular';
 import { irrSlotCount, type IrrVerbDef } from '../lib/irregularVerbs';
 import { irrStrings as t } from '../i18n/irregular';
@@ -45,8 +44,9 @@ interface IrrVoiceInputProps {
   /** Première forme entendue : la latence de rappel (specs §16.6). */
   onRecall?: () => void;
   /**
-   * Trois ratés d'affilée, ou un participe que la voix ne sait pas trancher :
-   * la question passe au clavier, avec les formes `keep` déjà dans leurs cases.
+   * Trois ratés d'affilée, ou une réponse que la voix ne sait pas trancher
+   * (cf. irrVoiceVerdict) : la question passe au clavier, avec les formes `keep`
+   * déjà dans leurs cases (vide : case à remplir).
    */
   onGiveUp: (keep?: string[]) => void;
   /** L'enfant préfère le clavier (mémorisé). */
@@ -165,19 +165,23 @@ export default function IrrVoiceInput({
       const def = defRef.current;
       const said = wordsRef.current;
       const candidates = [transcript, ...alternatives].map((c) => irrAccumulate(said, c, def));
-      const answers = candidates.map((words) => irrFinalAnswer(words, def));
       // L'alternative qui donne la bonne réponse l'emporte : la reconnaissance
       // classe souvent « eight » devant « ate ».
-      const best = Math.max(0, answers.findIndex((a) => irrVoiceCorrect(a, def)));
-      const [words, answer] = [candidates[best], answers[best]];
-      const correct = irrVoiceCorrect(answer, def);
+      const verdicts = candidates.map((c) => irrVoiceVerdict(c, def));
+      const best = Math.max(0, verdicts.findIndex((v) => v.kind === 'answer' && v.correct));
+      const [words, verdict] = [candidates[best], verdicts[best]];
+      const correct = verdict.kind === 'answer' && verdict.correct;
       const withinGrace = !pauseMicDuringTTS && Date.now() - lastSpeakEndRef.current < POST_TTS_GRACE_MS;
       if (withinGrace && !correct) {
         // Écho de la voix de synthèse : ni réponse, ni raté.
         voiceLog('irr:drop-grace', transcript);
         return;
       }
-      if (words === said) {
+      const heard = `${def.key}: ${words.join(' ')}`;
+      // Rien d'utilisable : un raté, l'enfant redit (au clavier au troisième).
+      // Les mots entendus restent ceux d'avant.
+      if (words === said || verdict.kind === 'unheard') {
+        if (verdict.kind === 'unheard') voiceLog('irr:unheard', heard);
         failsRef.current++;
         setNotHeard(true);
         if (failsRef.current >= MAX_PARSE_FAILS) onGiveUpRef.current();
@@ -186,19 +190,17 @@ export default function IrrVoiceInput({
       setNotHeard(false);
       wordsRef.current = words;
       report(words);
-      const heard = `${def.key}: ${words.join(' ')}`;
-      if (!answer) {
+      if (verdict.kind === 'incomplete') {
         voiceLog('irr:incomplete', heard);
         return;
       }
-      const keep = irrParticipleUnheard(answer, def);
-      if (keep) {
-        voiceLog('irr:participle-unheard', heard);
-        onGiveUpRef.current(keep);
+      if (verdict.kind === 'keyboard') {
+        voiceLog('irr:undecidable', heard);
+        onGiveUpRef.current(verdict.keep);
         return;
       }
       voiceLog('irr:submit-final', heard);
-      submit(answer);
+      submit(verdict.answer);
     },
     [defRef, disabledRef, report, submit, clearTrailing, pauseMicDuringTTS, onGiveUpRef],
   );

@@ -22,9 +22,9 @@ import {
   irrAccumulate,
   irrFinalAnswer,
   irrHeardForms,
-  irrParticipleUnheard,
   irrSpokenAnswer,
   irrSpokenWords,
+  irrVoiceVerdict,
 } from '../lib/parseSpokenIrregular';
 import { irrPlacementProbes, seedIrrFromPlacement } from '../lib/irregularPlacement';
 import { MAX_LENGTH } from '../components/LetterKeyboard';
@@ -294,6 +294,12 @@ function heardAfter(key: string, ...finals: string[]) {
   return { def, words };
 }
 
+/** Le verdict de la voix à la fin du dernier énoncé, comme IrrVoiceInput. */
+function verdict(key: string, ...finals: string[]) {
+  const { def, words } = heardAfter(key, ...finals);
+  return irrVoiceVerdict(words, def);
+}
+
 /** La réponse retenue à la fin du dernier énoncé. */
 function finalAnswer(key: string, ...finals: string[]) {
   const { def, words } = heardAfter(key, ...finals);
@@ -348,16 +354,10 @@ describe('réponse dite, transcriptions Android (specs §16.6)', () => {
   });
 
   it('participe en u entendu comme le prétérit : la voix ne tranche pas', () => {
-    const unheard = (key: string, said: string) => {
-      const { def, words } = heardAfter(key, said);
-      return irrParticipleUnheard(irrSpokenAnswer(words, def)!, def);
-    };
-    expect(unheard('begin', 'begin began began')).toEqual(['began']);
-    expect(unheard('sing', 'sing sang sang')).toEqual(['sang']);
-    // Un prétérit faux, ou un verbe hors i-a-u, reste jugé.
-    expect(unheard('begin', 'begin begin begin')).toBeNull();
-    expect(unheard('begin', 'begin begun began')).toBeNull();
-    expect(unheard('give', 'give gave gave')).toBeNull();
+    expect(verdict('begin', 'begin began began')).toEqual({ kind: 'keyboard', keep: ['began', ''] });
+    expect(verdict('sing', 'sing sang sang')).toEqual({ kind: 'keyboard', keep: ['sang', ''] });
+    // Une erreur de consonnes reste jugée.
+    expect(verdict('give', 'give gave gave')).toEqual({ kind: 'answer', answer: ['gave', 'gave'], correct: false });
   });
 });
 
@@ -388,6 +388,16 @@ describe('réponse dite, vérifiée contre la réponse attendue (specs §16.6)',
     expect(finalAnswer('catch', 'catch got got')).toEqual(['got', 'got']);
     expect(finalAnswer('bring', 'bring bought bought')).toEqual(['bought', 'bought']);
     expect(finalAnswer('teach', 'teach thought taught')).toEqual(['thought', 'taught']);
+    for (const [key, said] of [
+      ['send', 'send send send'],
+      ['stand', 'stand standed standed'],
+      ['catch', 'catch got got'],
+      ['bring', 'bring thought thought'],
+      ['go', 'go goed goed'],
+      ['run', 'run runned runned'],
+    ]) {
+      expect(verdict(key, said), said).toMatchObject({ kind: 'answer', correct: false });
+    }
   });
 
   it('une réponse incomplète attend la suite', () => {
@@ -395,5 +405,44 @@ describe('réponse dite, vérifiée contre la réponse attendue (specs §16.6)',
     expect(finalAnswer('do', 'do dead')).toBeNull();
     const { def, words } = heardAfter('do', 'do dead');
     expect(irrHeardForms(words, def)).toEqual(['did']);
+  });
+});
+
+// Journal vocal du 26/11/2026, même Pixel : 15 questions, toutes dites justes.
+// Deux étaient jugées fausses et quatre passaient au clavier après plusieurs
+// essais.
+describe('réponse dite, journal vocal du 26/11/2026 (specs §16.6)', () => {
+  it('un mot inventé ne devient jamais la forme d’un autre verbe : la réponse est à redire', () => {
+    // « fly flew flown » transcrit « fly through flow » : « through » donnait « throw ».
+    expect(verdict('fly', 'fly through flow')).toEqual({ kind: 'unheard' });
+    expect(verdict('fly', 'fly flew flow')).toEqual({ kind: 'answer', answer: ['flew', 'flown'], correct: true });
+  });
+
+  it('une forme qui ne diffère de la bonne que par ses voyelles passe au clavier', () => {
+    // « wore » transcrit « were » (be) : les cases gardent worn.
+    expect(verdict('wear', 'where were worn')).toEqual({ kind: 'keyboard', keep: ['', 'worn'] });
+    // « ran » transcrit « run », cinq fois jugé faux en octobre.
+    expect(verdict('run', 'run run')).toEqual({ kind: 'keyboard', keep: ['', 'run'] });
+    expect(verdict('run', 'run run run')).toEqual({ kind: 'keyboard', keep: ['', 'run'] });
+  });
+
+  it('l’infinitif seul, répété, passe au clavier au lieu d’attendre', () => {
+    expect(verdict('swim', 'swim swim')).toEqual({ kind: 'keyboard', keep: ['', ''] });
+    expect(verdict('drink', 'drink drink')).toEqual({ kind: 'keyboard', keep: ['', ''] });
+    // Sans parenté de voyelle, c'est une réponse qui commence : on attend.
+    expect(verdict('go', 'go go')).toEqual({ kind: 'incomplete' });
+    expect(verdict('sing', 'sing')).toEqual({ kind: 'incomplete' });
+  });
+
+  it('sépare deux formes soudées', () => {
+    expect(verdict('wear', 'where warworn')).toEqual({ kind: 'answer', answer: ['wore', 'worn'], correct: true });
+  });
+
+  it('garde ce qui passait déjà', () => {
+    expect(verdict('throw', 'through throne')).toEqual({ kind: 'answer', answer: ['threw', 'thrown'], correct: true });
+    expect(verdict('buy', 'buy bot bot')).toEqual({ kind: 'answer', answer: ['bought', 'bought'], correct: true });
+    expect(verdict('eat', 'eat 8 eaten')).toEqual({ kind: 'answer', answer: ['ate', 'eaten'], correct: true });
+    expect(verdict('hear', 'here heard heard')).toEqual({ kind: 'answer', answer: ['heard', 'heard'], correct: true });
+    expect(verdict('wear', 'where warn')).toEqual({ kind: 'incomplete' });
   });
 });

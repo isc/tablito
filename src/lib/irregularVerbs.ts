@@ -249,6 +249,11 @@ export function irrExpectedForms(def: IrrVerbDef): string[] {
   return [...def.preterite, def.participle[0]];
 }
 
+/** Toutes les formes du verbe, infinitif compris (participes multiples inclus). */
+export function irrVerbForms(def: IrrVerbDef): string[] {
+  return [def.key, ...def.preterite, ...def.participle];
+}
+
 /** Récitation complète, telle qu'affichée : « go – went – gone ». */
 export function irrRecitation(def: IrrVerbDef): string {
   return [def.key, def.preterite.join('/'), def.participle.join('/')].join(' – ');
@@ -377,7 +382,7 @@ const HOMOPHONES: Record<string, readonly string[]> = {
 export function canonicalizeIrrWord(word: string, def: IrrVerbDef): string {
   // Chiffres gardés le temps de la recherche : « 8 » est un homophone de « ate ».
   const w = word.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const forms = [def.key, ...def.preterite, ...def.participle];
+  const forms = irrVerbForms(def);
   if (forms.includes(w)) return w;
   return forms.find((form) => HOMOPHONES[form]?.includes(w)) ?? w.replace(/\d/g, '');
 }
