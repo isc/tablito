@@ -36,7 +36,7 @@
 // Les marqueurs de version, de base path et de liste d'assets sont
 // substitués par scripts/build.mjs.
 
-const VERSION = "20261129200716"
+const VERSION = "20261129201050"
 const CACHE = 'tablito-' + VERSION
 const BASE = "/"
 const ASSETS = [
@@ -102,6 +102,7 @@ const ASSETS = [
   "/src/components/ParentHardFacts.js",
   "/src/components/ParentHelpPage.js",
   "/src/components/ParentHomeIdea.js",
+  "/src/components/ParentJourney.js",
   "/src/components/ParentMastery.js",
   "/src/components/ParentOverview.js",
   "/src/components/ParentProfilesPage.js",
@@ -145,6 +146,7 @@ const ASSETS = [
   "/src/i18n/home.js",
   "/src/i18n/homeIdea.js",
   "/src/i18n/irregular.js",
+  "/src/i18n/journey.js",
   "/src/i18n/lang.js",
   "/src/i18n/language.js",
   "/src/i18n/onboarding.js",
@@ -182,6 +184,7 @@ const ASSETS = [
   "/src/lib/irregularComposer.js",
   "/src/lib/irregularPlacement.js",
   "/src/lib/irregularVerbs.js",
+  "/src/lib/journey.js",
   "/src/lib/leitner.js",
   "/src/lib/letterKeys.js",
   "/src/lib/letterNames.js",
