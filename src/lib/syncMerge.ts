@@ -11,7 +11,8 @@
 //    plus basse — une erreur n'est jamais effacée, au pire le fait revient une
 //    fois de plus. Rejouer les tentatives est impossible : elles ne portent que
 //    la date (ni l'heure, ni le mode de saisie qui fixe le seuil de rapidité) ;
-//  - les séances sont réunies, et le compteur suit ;
+//  - les séances sont réunies, et le compteur suit ; le parcours aussi, sans
+//    plafond (cf. mergeJourneys) ;
 //  - la série se rejoue jour par jour depuis la base (le dernier dépôt
 //    fusionné), avec les fonctions mêmes qui la tiennent d'habitude ;
 //  - badges réunis, drapeaux « déjà vu » : vrai d'un côté suffit.
@@ -26,6 +27,7 @@ import type { Attempt, Badge, BoxLevel, PlayerEntry, SessionResult, UserProfile 
 import { MYSTERY_THEME_FIELDS } from '../types';
 import { getDivisionFactKey } from './divisionFacts';
 import { getFactKey } from './facts';
+import { mergeJourneys } from './journey';
 import { LAST_SESSION_DATE_FIELD } from './hardestFacts';
 import { ATTEMPT_HISTORY_CAP } from './leitner';
 import { getRemainderFactKey } from './remainderFacts';
@@ -305,6 +307,9 @@ export function mergeProfiles(local: UserProfile, remote: UserProfile, base: Syn
     conjFacts: mergeFacts(local.conjFacts, remote.conjFacts, (f) => f.key),
     irrFacts: mergeFacts(local.irrFacts, remote.irrFacts, (f) => f.key),
     sessionHistory,
+    // Absent des deux côtés : reconstitué à la normalisation (cf. lib/journey).
+    journey:
+      local.journey && remote.journey ? mergeJourneys(local.journey, remote.journey) : (local.journey ?? remote.journey),
     totalSessions: Math.max(
       local.totalSessions + rNewSessions.length,
       remote.totalSessions + lNewSessions.length,

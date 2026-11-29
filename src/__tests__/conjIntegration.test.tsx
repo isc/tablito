@@ -457,10 +457,10 @@ describe('Espace parent — la matière conjugaison (spec §8, §11)', () => {
     );
   }
 
-  function renderOverview(p: UserProfile, onOpenSubject: (s: Subject) => void = () => {}) {
+  function renderOverview(p: UserProfile, onOpenPage: (page: Subject | 'journey') => void = () => {}) {
     return render(
       <LangProvider>
-        <ParentOverview profile={p} onOpenSubject={onOpenSubject} />
+        <ParentOverview profile={p} onOpenPage={onOpenPage} />
       </LangProvider>,
     );
   }
@@ -642,6 +642,12 @@ describe('Réponse écrite de conjugaison : enregistrée comme en calcul', () =>
       expectedForm: 'mangeons',
     });
     expect(logs.every((q) => typeof q.answeredWith === 'string' && q.expectedForm)).toBe(true);
+
+    // Le parcours garde la séance, révisions bonus exclues (specs §5.2).
+    expect(saved.journey!.at(-1)).toMatchObject({
+      id: saved.sessionHistory[0].id,
+      by: { conj: [logs.filter((q) => !q.isBonusReview).length, expect.any(Array)] },
+    });
   });
 });
 

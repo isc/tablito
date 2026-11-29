@@ -254,7 +254,7 @@ export function countMastered(facts: { box: BoxLevel }[]): number {
 export function factsOf(
   profile: UserProfile,
   kind: FactKind,
-): Array<{ box: BoxLevel; introduced: boolean }> {
+): Array<{ box: BoxLevel; introduced: boolean; history: Attempt[] }> {
   switch (kind) {
     case 'mult':
       return profile.facts;

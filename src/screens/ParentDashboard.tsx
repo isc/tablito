@@ -4,13 +4,15 @@ import BackChevron from '../components/BackChevron';
 import ParentChildPicker from '../components/ParentChildPicker';
 import ParentFeedbackButton from '../components/ParentFeedbackButton';
 import ParentHelpPage from '../components/ParentHelpPage';
+import ParentJourney from '../components/ParentJourney';
 import ParentOverview from '../components/ParentOverview';
 import ParentProfilesPage from '../components/ParentProfilesPage';
 import { RefreshIcon } from '../components/ParentSettingIcons';
 import ParentSettingsList from '../components/ParentSettingsList';
 import ParentSubjectDetail from '../components/ParentSubjectDetail';
 import ParentWatchPage from '../components/ParentWatchPage';
-import { useParentDashboardStrings } from '../i18n/parent';
+import { useJourneyStrings } from '../i18n/journey';
+import { subjectTitles, useParentDashboardStrings } from '../i18n/parent';
 import type { Subject } from '../lib/hardestFacts';
 import { APP_VERSION } from '../lib/version';
 import { isVoiceDebugOn, setVoiceDebug } from '../lib/voiceDebug';
@@ -31,7 +33,7 @@ type SettingsPage = 'watch' | 'profiles' | 'help';
 /** Page ouverte dans l'espace parent, par-dessus son accueil : celle d'une
  *  matière, d'un réglage, ou une page d'information de l'aide. La navigation
  *  (retour, geste système) vit dans App. */
-export type ParentPage = Subject | SettingsPage | 'privacy' | 'changelog';
+export type ParentPage = Subject | SettingsPage | 'journey' | 'privacy' | 'changelog';
 
 interface ParentDashboardProps {
   // Profil local actif. NULL sur un appareil qui ne fait que suivre un enfant à
@@ -131,6 +133,7 @@ export default function ParentDashboard({
   onProfileInstalled,
 }: ParentDashboardProps) {
   const t = useParentDashboardStrings();
+  const j = useJourneyStrings();
 
   // === Enfants : ceux de cet appareil, et ceux suivis à distance ===
   const [watched, setWatched] = useState<WatchedProfile[]>(listWatched);
@@ -301,26 +304,32 @@ export default function ParentDashboard({
     onProfileInstalled(installed);
   };
 
-  // Page d'une matière, sur le profil affiché. Une page ne s'ouvre que depuis
-  // une carte de l'accueil, qui n'existe qu'avec un profil affiché ; la clé
-  // repart de zéro (niveau actif, bascules) si la source changeait dessous.
-  if ((page === 'math' || page === 'conj' || page === 'irr') && shown) {
+  // Page d'une matière, ou « Son parcours », sur le profil affiché. Une page ne
+  // s'ouvre que depuis une carte de l'accueil, qui n'existe qu'avec un profil
+  // affiché ; la clé repart de zéro (niveau actif, bascules) si la source
+  // changeait dessous.
+  if ((page === 'math' || page === 'conj' || page === 'irr' || page === 'journey') && shown) {
+    const key = selected?.key ?? 'none';
     return (
       <div className="parent-dashboard parent-dashboard--subject">
         <Header
           onBack={onBack}
           backLabel={t.backToOverview}
           eyebrow={shownName}
-          title={{ math: t.math, conj: t.conjugations, irr: t.irregularVerbs }[page]}
+          title={page === 'journey' ? j.title : subjectTitles(t)[page]}
         >
           {feedbackButton}
         </Header>
-        <ParentSubjectDetail
-          key={selected?.key ?? 'none'}
-          profile={shown}
-          subject={page}
-          onUpdateProfile={editable ? onUpdateProfile : undefined}
-        />
+        {page === 'journey' ? (
+          <ParentJourney key={key} profile={shown} name={shownName} />
+        ) : (
+          <ParentSubjectDetail
+            key={key}
+            profile={shown}
+            subject={page}
+            onUpdateProfile={editable ? onUpdateProfile : undefined}
+          />
+        )}
       </div>
     );
   }
@@ -433,7 +442,7 @@ export default function ParentDashboard({
       )}
 
       {shown ? (
-        <ParentOverview profile={shown} onOpenSubject={onOpenPage} editable={editable} />
+        <ParentOverview profile={shown} onOpenPage={onOpenPage} editable={editable} />
       ) : watchedEntry ? (
         <div className="parent-section">
           <p className="parent-section-subtitle">

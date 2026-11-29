@@ -21,7 +21,8 @@ import { getHardestFactsAcross, HARD_FACTS_WINDOW, type Subject } from '../lib/h
 import { getActiveStreak } from '../lib/streak';
 import { todayISO } from '../lib/utils';
 import { useLang } from '../i18n/lang';
-import { useParentDashboardStrings } from '../i18n/parent';
+import { useJourneyStrings } from '../i18n/journey';
+import { kindNames, useParentDashboardStrings } from '../i18n/parent';
 import { TENSE_NAMES } from '../i18n/tense';
 import ActivityStrip from './ActivityStrip';
 import { ForwardChevron } from './BackChevron';
@@ -41,7 +42,8 @@ const CONJ_TENSES_LABEL = (() => {
 
 interface ParentOverviewProps {
   profile: UserProfile;
-  onOpenSubject: (subject: Subject) => void;
+  /** Ouvre la page d'une matière, ou « Son parcours » (cf. ParentJourney). */
+  onOpenPage: (page: Subject | 'journey') => void;
   /** Profil actif de l'appareil : ses réglages se modifient ici (cf. ParentDashboard). */
   editable?: boolean;
 }
@@ -103,8 +105,9 @@ function SubjectCard({ subject, icon, title, sub, rowName, facts, onOpen, childr
   );
 }
 
-export default function ParentOverview({ profile, onOpenSubject, editable = false }: ParentOverviewProps) {
+export default function ParentOverview({ profile, onOpenPage, editable = false }: ParentOverviewProps) {
   const t = useParentDashboardStrings();
+  const j = useJourneyStrings();
   const { lang } = useLang();
   const today = todayISO();
 
@@ -124,11 +127,7 @@ export default function ParentOverview({ profile, onOpenSubject, editable = fals
   const current = levels[levels.length - 1];
   const past = levels.slice(0, -1);
 
-  const levelName: Record<MathLevel, string> = {
-    mult: t.multiplications,
-    div: t.divisions,
-    rem: t.remaindersLong,
-  };
+  const levelName = kindNames(t);
   const currentLabel: Record<MathLevel, string> = {
     mult: t.currentMult,
     div: t.currentDiv,
@@ -178,6 +177,23 @@ export default function ParentOverview({ profile, onOpenSubject, editable = fals
 
       <ParentWeekCard profile={profile} today={today} subjects={subjects} />
 
+      {/* Après la semaine, depuis le début : le parcours, mois par mois. */}
+      {profile.totalSessions > 0 && (
+        <div className="parent-section">
+          <button type="button" className="parent-card parent-subject-card" onClick={() => onOpenPage('journey')}>
+            <span className="parent-subject-head">
+              <span className="parent-subject-titles">
+                <span className="parent-subject-title">{j.title}</span>
+                <span className="parent-subject-sub">{j.linkSub(j.formatDay(profile.startDate))}</span>
+              </span>
+              <span className="parent-subject-chevron" aria-hidden="true">
+                <ForwardChevron />
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
+
       <div className="parent-section">
         <h2 className="parent-overline">{t.subjects}</h2>
         <div className="parent-subject-cards">
@@ -188,7 +204,7 @@ export default function ParentOverview({ profile, onOpenSubject, editable = fals
             sub={currentLabel[current]}
             rowName={levelName[current]}
             facts={factsOf(profile, current)}
-            onOpen={() => onOpenSubject('math')}
+            onOpen={() => onOpenPage('math')}
           >
             {/* Niveaux passés : une pastille chacun. Cochée tant que tout y
                 reste maîtrisé ; sinon le compte, pour qu'un fait retombé en
@@ -218,7 +234,7 @@ export default function ParentOverview({ profile, onOpenSubject, editable = fals
               sub={CONJ_TENSES_LABEL}
               rowName={t.verbForms}
               facts={factsOf(profile, 'conj')}
-              onOpen={() => onOpenSubject('conj')}
+              onOpen={() => onOpenPage('conj')}
             />
           )}
 
@@ -230,7 +246,7 @@ export default function ParentOverview({ profile, onOpenSubject, editable = fals
               sub={t.irregularVerbsSub}
               rowName={t.irregularMastered}
               facts={factsOf(profile, 'irr')}
-              onOpen={() => onOpenSubject('irr')}
+              onOpen={() => onOpenPage('irr')}
               notStarted={irrToConfigure ? t.irrNotStarted : undefined}
             />
           )}

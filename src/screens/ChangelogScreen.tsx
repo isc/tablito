@@ -2,18 +2,18 @@ import BackChevron from '../components/BackChevron';
 import { getChangelog } from '../lib/changelog';
 import { useLocale } from '../i18n/lang';
 import { useChangelogUiStrings } from '../i18n/privacy';
+import { localDate } from '../lib/utils';
 
 interface ChangelogScreenProps {
   onBack: () => void;
 }
 
 function formatDate(iso: string, locale: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(y, m - 1, d));
+  }).format(localDate(iso));
 }
 
 export default function ChangelogScreen({ onBack }: ChangelogScreenProps) {

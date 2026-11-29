@@ -21,6 +21,13 @@ export function addDays(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Une date « AAAA-MM-JJ » (ou un mois « AAAA-MM ») à minuit HEURE LOCALE.
+ *  `new Date('2026-04-26')` la lit en UTC : la veille, à l'ouest de Greenwich. */
+export function localDate(iso: string): Date {
+  const [y, m, d = 1] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 export function daysBetween(dateA: string, dateB: string): number {
   const a = new Date(dateA);
   const b = new Date(dateB);

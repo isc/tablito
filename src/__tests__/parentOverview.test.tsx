@@ -53,8 +53,8 @@ function miss(over: Partial<SessionQuestionLog>): SessionQuestionLog {
   };
 }
 
-function renderOverview(p: UserProfile, onOpenSubject: (subject: Subject) => void = () => {}) {
-  render(<ParentOverview profile={p} onOpenSubject={onOpenSubject} />);
+function renderOverview(p: UserProfile, onOpenPage: (page: Subject | 'journey') => void = () => {}) {
+  render(<ParentOverview profile={p} onOpenPage={onOpenPage} />);
 }
 
 afterEach(cleanup);
@@ -253,14 +253,14 @@ describe('verbes irréguliers pas encore commencés', () => {
   }
 
   it("sur l'appareil de l'enfant, la carte mène au réglage avant toute séance", () => {
-    const onOpenSubject = vi.fn();
-    render(<ParentOverview profile={createNewProfile('Zoé')} onOpenSubject={onOpenSubject} editable />);
+    const onOpenPage = vi.fn();
+    render(<ParentOverview profile={createNewProfile('Zoé')} onOpenPage={onOpenPage} editable />);
     const card = irrCard();
     expect(card?.textContent).toContain('Pas encore commencés');
     // Rien à compter encore : ni compte ni barre de maîtrise.
     expect(card?.querySelector('.parent-level-count')).toBeNull();
     fireEvent.click(card!);
-    expect(onOpenSubject).toHaveBeenCalledWith('irr');
+    expect(onOpenPage).toHaveBeenCalledWith('irr');
   });
 
   it('pour un enfant suivi à distance, pas de carte : le réglage ne se fait pas d’ici', () => {

@@ -68,6 +68,7 @@ import {
 } from './lib/storage';
 import { getFactKey } from './lib/facts';
 import { LAST_SESSION_DATE_FIELD, subjectOf } from './lib/hardestFacts';
+import { journeyEntryOf, unionJourney } from './lib/journey';
 import { getDivisionFactKey } from './lib/divisionFacts';
 import { getRemainderFactKey } from './lib/remainderFacts';
 import { seedFromPlacement } from './lib/placement';
@@ -1177,6 +1178,9 @@ export default function App({
       const longestStreak = Math.max(profile.longestStreak, streakUpdate.currentStreak);
 
       const sessionHistory = [...profile.sessionHistory, result].slice(-SESSION_HISTORY_CAP);
+      // Le parcours, lui, garde la séance pour toujours (cf. lib/journey).
+      const entry = journeyEntryOf(result);
+      const journey = entry ? unionJourney(profile.journey ?? [], [entry]) : profile.journey;
 
       const updatedProfile: UserProfile = {
         ...profile,
@@ -1193,6 +1197,7 @@ export default function App({
         streakFreezes: streakUpdate.streakFreezes,
         freezeProgress: streakUpdate.freezeProgress,
         sessionHistory,
+        journey,
       };
 
       // Pass previousLastSessionDate so PERSEVERANCE badge can check the gap.

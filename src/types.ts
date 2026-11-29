@@ -242,6 +242,11 @@ export interface UserProfile {
   freezeProgress?: number;
   badges: Badge[];
   sessionHistory: SessionResult[];
+  // Le parcours de l'enfant (specs §5.2) : le bilan de CHAQUE séance, sans
+  // plafond, là où `sessionHistory` ne garde que les dernières et chaque fait
+  // ses dernières réponses. Absent des profils antérieurs : reconstitué au
+  // chargement (cf. lib/journey).
+  journey?: JourneyEntry[];
   hasSeenRulesIntro: boolean;
   // Vrai dès que l'enfant a ouvert l'écran Règles APRÈS le déblocage de la
   // règle bonus ×11 (cf. lib/badges.ts:isRule11Unlocked). Sert uniquement
@@ -576,6 +581,21 @@ export interface SessionResult {
   // bonus reviews sont absentes de fact.history, et le mode de saisie n'est
   // tracé que là). Optionnel pour rétrocompat (séances pré-feature 32c74e5).
   questions?: SessionQuestionLog[];
+}
+
+/** Bilan d'un type de question : le nombre de réponses, et le temps de chaque
+ *  bonne réponse en dixièmes de seconde, du plus court au plus long. Les temps
+ *  eux-mêmes, pas leur médiane : la médiane d'un mois ne se déduit pas de
+ *  celles de ses séances (elle s'en écartait d'une seconde en conjugaison). */
+export type JourneyTally = [answers: number, correctTimes: number[]];
+
+/** Une séance du parcours (cf. UserProfile.journey, lib/journey), ou un mois
+ *  reconstitué pour un profil antérieur au parcours. */
+export interface JourneyEntry {
+  // Celui de la séance : c'est ce qui la dédoublonne d'un appareil à l'autre.
+  id: string;
+  date: string;
+  by: Partial<Record<FactKind, JourneyTally>>;
 }
 
 // Badges IDs
