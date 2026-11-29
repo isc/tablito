@@ -116,6 +116,40 @@ describe('deux appareils pour un même enfant', () => {
     }
   });
 
+  // Le même jour, une séance sur chaque appareil, sur le même fait. Sans ordre
+  // commun, chacun gardait sa séance devant celle de l'autre (et sa réponse
+  // devant celle de l'autre), voyait donc un dépôt différent du sien à chaque
+  // synchro et republiait tout le profil, sans fin.
+  it('deux séances le même jour : une fois échangées, plus rien n’est redéposé', async () => {
+    const { rows, code } = await pairTwoDevices();
+    at('2026-10-24');
+    onDevice('A');
+    saveProfile(play(loadProfile()!, '2026-10-24', true, 'a1'));
+    onDevice('B');
+    saveProfile(play(loadProfile()!, '2026-10-24', false, 'b1'));
+
+    onDevice('A');
+    await syncHere();
+    onDevice('B');
+    await syncHere();
+    onDevice('A');
+    await syncHere();
+    const settled = rows.get(code)!.updated_at;
+
+    const profiles: Record<string, UserProfile> = {};
+    for (const device of ['B', 'A', 'B', 'A']) {
+      onDevice(device);
+      const { outcome, profile } = await syncHere();
+      expect(outcome.status).toBe('idle');
+      profiles[device] = profile;
+    }
+    expect(rows.get(code)!.updated_at).toBe(settled);
+    for (const p of Object.values(profiles)) {
+      expect(p.sessionHistory.map((s) => s.id)).toEqual(['a1', 'b1']);
+      expect(fact78(p).history.map((h) => h.correct)).toEqual([true, false]);
+    }
+  });
+
   it('un dépôt concurrent est relu et refusionné, pas écrasé', async () => {
     const { rows, code } = await pairTwoDevices();
     // A a relu le dépôt ; B dépose entre-temps.

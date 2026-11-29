@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mergeProfiles, stableStringify, syncBaseOf, withPlayer, withoutPlayer } from '../lib/syncMerge';
 import type { MultiFact, UserProfile } from '../types';
 import { practising, playSession as play } from './helpers/devices';
+import { makeSession } from './helpers/sessions';
 
 const fact = (p: UserProfile, a: number, b: number): MultiFact => p.facts.find((f) => f.a === a && f.b === b)!;
 // Une séance d'une question sur a×b.
@@ -70,6 +71,42 @@ describe('mergeProfiles', () => {
     expect(merged.totalSessions).toBe(42);
     expect(fact(merged, 7, 8).box).toBe(4);
     expect(fact(merged, 3, 4).history).toHaveLength(1);
+  });
+
+  // Sans quoi lib/sync voit la copie fusionnée différente du dépôt et la
+  // republie, à chaque synchro de chaque appareil.
+  it('sans rien de neuf ici, rend le dépôt tel quel, dans son ordre', () => {
+    const base = practising();
+    // Le même jour : deux séances sur A, une sur B, chacun sur 7×8, et un badge
+    // gagné de chaque côté.
+    const a = playSession(playSession(clone(base), '2026-10-24', 7, 8, true, 'a1'), '2026-10-24', 3, 4, true, 'a2');
+    const b = playSession(clone(base), '2026-10-24', 7, 8, false, 'b1');
+    a.badges = [{ id: 'machine', earnedDate: '2026-10-24', icon: '⚙️' }];
+    b.badges = [{ id: 'regulier', earnedDate: '2026-10-24', icon: '🔥' }];
+
+    // B dépose le premier ; A fusionne ce dépôt et redépose ; B relit.
+    const deposit = mergeProfiles(a, b, syncBaseOf(base));
+    expect(deposit.sessionHistory.map((s) => s.id)).toEqual(['b1', 'a1', 'a2']);
+    expect(fact(deposit, 7, 8).history.map((h) => h.correct)).toEqual([false, true]);
+    expect(deposit.badges.map((x) => x.id)).toEqual(['regulier', 'machine']);
+    expect(stableStringify(mergeProfiles(b, deposit, syncBaseOf(b)))).toBe(stableStringify(deposit));
+  });
+
+  it('remet dans l’ordre du dépôt deux copies que l’ancienne fusion a rangées chacune à sa façon', () => {
+    const remote = practising();
+    const attempts = [1, 2, 3].map((i) => ({
+      date: '2026-10-24',
+      correct: true,
+      responseTimeMs: 1000 + i,
+      answeredWith: 56,
+    }));
+    fact(remote, 7, 8).history = attempts;
+    remote.sessionHistory = [makeSession('2026-10-24', { id: 'a1' }), makeSession('2026-10-24', { id: 'b1' })];
+    // Mêmes réponses et même dernière : l'état du fait est le même.
+    const local = clone(remote);
+    fact(local, 7, 8).history = [attempts[1], attempts[0], attempts[2]];
+    local.sessionHistory.reverse();
+    expect(stableStringify(mergeProfiles(local, remote, syncBaseOf(remote)))).toBe(stableStringify(remote));
   });
 
   it('ne confond pas un historique rogné avec du neuf', () => {

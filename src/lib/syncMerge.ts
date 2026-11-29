@@ -22,6 +22,12 @@
 // que l'autre n'a pas est du neuf — au rognage près des historiques bornés
 // (cf. unseen). La base ne sert qu'à la série et aux réglages (prénom, verbes
 // vus en classe), d'où sa forme réduite (SyncBase).
+//
+// Une copie qui n'a rien de neuf ressort de la fusion identique au dépôt, ordre
+// des listes compris : sinon lib/sync la voit différente du dépôt et la
+// republie, l'autre appareil en fait autant, et ainsi à chaque synchro. Les
+// listes (séances, tentatives, faits, badges) suivent donc l'ordre du dépôt, et
+// ce que le local est seul à avoir vient après, dans son ordre à lui.
 
 import type { Attempt, Badge, BoxLevel, PlayerEntry, SessionResult, UserProfile } from '../types';
 import { MYSTERY_THEME_FIELDS } from '../types';
@@ -116,13 +122,15 @@ function unseen<T>(a: T[], b: T[], { key, date, cap }: History<T>): T[] {
   return a.filter((x) => !known.has(key(x)) && !(floor && date(x) <= floor));
 }
 
-/** Union sans doublon, dans l'ordre chronologique, aux `cap` plus récents. */
-function union<T>(a: T[], b: T[], { key, date, cap }: History<T>): T[] {
-  const known = new Set(a.map(key));
-  // Tri stable : à date égale, l'ordre de chaque côté est conservé.
-  return [...a, ...b.filter((x) => !known.has(key(x)))]
-    .sort((x, y) => (date(x) < date(y) ? -1 : date(x) > date(y) ? 1 : 0))
-    .slice(-cap);
+/**
+ * L'historique du dépôt complété du neuf du local (cf. unseen), par date, aux
+ * `cap` plus récents. Tri stable, sans départage par identifiant : il mêlerait
+ * les séances qu'un appareil a jouées dans la journée.
+ */
+function extend<T>(remote: T[], added: T[], { date, cap }: History<T>): T[] {
+  // Le dépôt tel quel, même plus long que `cap` ou mal trié : cf. l'en-tête.
+  if (added.length === 0) return remote;
+  return [...remote, ...added].sort((x, y) => (date(x) < date(y) ? -1 : date(x) > date(y) ? 1 : 0)).slice(-cap);
 }
 
 interface FactState {
@@ -163,8 +171,11 @@ function lowerOf<F extends FactState>(l: F, r: F): F {
 }
 
 function mergeFact<F extends FactState>(l: F, r: F): F {
-  if (sameState(l, r)) return l;
-  const lNew = unseen(l.history, r.history, ATTEMPTS).length > 0;
+  // Le dépôt, même pour deux copies qui ne diffèrent que par l'ordre des
+  // tentatives (celui qu'a laissé une fusion antérieure).
+  if (sameState(l, r)) return r;
+  const lAdded = unseen(l.history, r.history, ATTEMPTS);
+  const lNew = lAdded.length > 0;
   const rNew = unseen(r.history, l.history, ATTEMPTS).length > 0;
   // Un seul côté a répondu depuis que les copies se sont séparées : son état
   // est la suite de l'autre. Sinon (les deux, ou aucun — un placement fait des
@@ -172,7 +183,7 @@ function mergeFact<F extends FactState>(l: F, r: F): F {
   const winner = lNew && !rNew ? l : rNew && !lNew ? r : lowerOf(l, r);
   const merged: F = {
     ...winner,
-    history: union(l.history, r.history, ATTEMPTS),
+    history: extend(r.history, lAdded, ATTEMPTS),
     introduced: l.introduced || r.introduced,
   };
   const introducedAt = [l.introducedAt, r.introducedAt].filter((d): d is string => !!d).sort()[0];
@@ -189,14 +200,14 @@ function mergeFacts<F extends FactState>(
   // Matière jamais ouverte d'un côté (conjugaison, verbes) : l'autre fait foi.
   if (!l) return r;
   if (!r) return l;
-  const theirs = new Map(r.map((f) => [key(f), f]));
-  const mine = new Set(l.map(key));
+  const mine = new Map(l.map((f) => [key(f), f]));
+  const theirs = new Set(r.map(key));
   return [
-    ...l.map((f) => {
-      const other = theirs.get(key(f));
-      return other ? mergeFact(f, other) : f;
+    ...r.map((f) => {
+      const local = mine.get(key(f));
+      return local ? mergeFact(local, f) : f;
     }),
-    ...r.filter((f) => !mine.has(key(f))),
+    ...l.filter((f) => !theirs.has(key(f))),
   ];
 }
 
@@ -224,7 +235,8 @@ function replayStreak(base: SyncBase, sessions: SessionResult[], seed: UserProfi
 
 function mergeBadges(l: Badge[], r: Badge[]): Badge[] {
   const byId = new Map<string, Badge>();
-  for (const badge of [...l, ...r]) {
+  // Ceux du dépôt d'abord : un badge garde sa place, même daté par le local.
+  for (const badge of [...r, ...l]) {
     const known = byId.get(badge.id);
     if (!known || badge.earnedDate < known.earnedDate) byId.set(badge.id, badge);
   }
@@ -275,7 +287,7 @@ const SEEN_FLAGS = [
 export function mergeProfiles(local: UserProfile, remote: UserProfile, base: SyncBase | null): UserProfile {
   const lNewSessions = unseen(local.sessionHistory, remote.sessionHistory, SESSIONS);
   const rNewSessions = unseen(remote.sessionHistory, local.sessionHistory, SESSIONS);
-  const sessionHistory = union(local.sessionHistory, remote.sessionHistory, SESSIONS);
+  const sessionHistory = extend(remote.sessionHistory, lNewSessions, SESSIONS);
 
   let streak: StreakFields;
   if (rNewSessions.length === 0) streak = streakOf(local);
