@@ -110,8 +110,11 @@ export default function IrrAnswerInput({
 
   // `keep` : les formes déjà entendues justes, laissées dans leurs cases.
   const resetKeyboard = (keep: readonly string[] = []) => {
-    setValues(blank().map((b, i) => keep[i] ?? b));
-    setActive(keep.length);
+    const next = blank().map((b, i) => keep[i] || b);
+    setValues(next);
+    // Première case vide : de « were, worn » ne reste que worn, la saisie
+    // reprend au prétérit.
+    setActive(Math.max(0, next.indexOf('')));
   };
 
   const switchToVoice = useCallback(async () => {
