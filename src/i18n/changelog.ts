@@ -9,6 +9,12 @@ import type { ChangelogEntry } from '../lib/changelog';
 
 const fr: ChangelogEntry[] = [
   {
+    date: '2026-11-29',
+    items: [
+      "Espace parent → Son parcours\u00a0: les progrès de votre enfant depuis ses débuts, mois par mois et matière par matière. La part de bonnes réponses et le temps d'une bonne réponse, d'où il est parti à où il en est («\u00a077\u00a0% → 90\u00a0%\u00a0»), en courbes et en chiffres. Tablito garde désormais le bilan de chaque séance, sans limite\u00a0; les mois d'avant cette mise à jour sont reconstitués à partir de ce que l'appareil avait encore.",
+    ],
+  },
+  {
     date: '2026-11-20',
     items: [
       "Quand plusieurs matières sont proposées, l'accueil invite votre enfant à reprendre celle qu'il a laissée de côté depuis le plus longtemps («\u00a0Et si on faisait un peu de conjugaison\u00a0? Ça fait 5\u00a0jours\u00a0!\u00a0») et met sa tuile en avant. Les autres restent jouables comme avant.",
@@ -42,7 +48,7 @@ const fr: ChangelogEntry[] = [
   {
     date: '2026-10-21',
     items: [
-      "Verbes anglais à voix haute : une récitation juste n'est plus comptée fausse parce que la reconnaissance vocale l'a mal écrite. Elle entendait « stand, Stuart, stood » ou « write, road, written » ; l'app vérifie désormais si ce qu'elle entend sonne comme la bonne réponse, et ne compte faux que sur une vraie erreur (« goed », « began, began »).",
+      "Verbes anglais à voix haute\u00a0: une récitation juste n'est plus comptée fausse parce que la reconnaissance vocale l'a mal écrite. Elle entendait «\u00a0stand, Stuart, stood\u00a0» ou «\u00a0write, road, written\u00a0»\u00a0; l'app vérifie désormais si ce qu'elle entend sonne comme la bonne réponse, et ne compte faux que sur une vraie erreur («\u00a0goed\u00a0», «\u00a0began, began\u00a0»).",
     ],
   },
   {
@@ -68,7 +74,7 @@ const fr: ChangelogEntry[] = [
     date: '2026-10-03',
     items: [
       "Nouvelle matière\u00a0: les verbes irréguliers anglais. Une troisième tuile «\u00a0Verbes anglais\u00a0» apparaît sur l'accueil. L'app donne l'infinitif, en anglais et à voix haute, et votre enfant répond les deux autres formes, comme en classe\u00a0: «\u00a0go\u00a0» → «\u00a0went, gone\u00a0». Il peut répondre à voix haute (c'est le mode par défaut, le dire aide à retenir) ou les écrire au clavier. 64 verbes, des plus fréquents aux moins fréquents, deux nouveaux au plus par séance — et si la classe suit sa propre liste, cochez dans l'espace parent les verbes «\u00a0vus en classe\u00a0»\u00a0: ils passent en premier, avec leur propre image mystère et un badge par famille de verbes (sing, sang, sung…). Quelques questions au départ repèrent ceux que votre enfant connaît déjà. Dans l'espace parent, une carte dédiée montre les verbes maîtrisés et les erreurs récentes, comme «\u00a0goed\u00a0» au lieu de «\u00a0went\u00a0».",
-      "Conjugaison, les règles : elles ont désormais leur onglet dans l'écran « Mes règles » et se montrent au lieu de s'écrire — le tableau des marques (tu → s, nous → ons…), la recette de l'imparfait et du futur en étapes, le temps conjugué en entier, les exceptions à part. Un bouton les lit à voix haute pour les enfants qui lisent encore lentement. L'astuce affichée pendant la séance reprend les mêmes images.",
+      "Conjugaison, les règles\u00a0: elles ont désormais leur onglet dans l'écran «\u00a0Mes règles\u00a0» et se montrent au lieu de s'écrire — le tableau des marques (tu → s, nous → ons…), la recette de l'imparfait et du futur en étapes, le temps conjugué en entier, les exceptions à part. Un bouton les lit à voix haute pour les enfants qui lisent encore lentement. L'astuce affichée pendant la séance reprend les mêmes images.",
     ],
   },
   {
@@ -305,6 +311,12 @@ const fr: ChangelogEntry[] = [
 ];
 
 const en: ChangelogEntry[] = [
+  {
+    date: '2026-11-29',
+    items: [
+      "Parent area → Progress over time: your child's progress since they started, month by month and subject by subject. The share of correct answers and the time per correct answer, from where they began to where they are now (\"77% → 90%\"), as charts and as numbers. Tablito now keeps a summary of every session, with no limit; the months before this update are rebuilt from what the device still had.",
+    ],
+  },
   {
     date: '2026-11-20',
     items: [

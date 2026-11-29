@@ -5,6 +5,7 @@ import { createInitialFacts } from './facts';
 import { createInitialDivisionFacts } from './divisionFacts';
 import { createInitialRemainderFacts } from './remainderFacts';
 import { sanitizeIrrClassVerbs } from './irregularVerbs';
+import { journeyOf } from './journey';
 import { STREAK_FREEZE_INTERVAL, STREAK_FREEZE_MAX, settleStreak } from './streak';
 import { pickRandom, todayISO } from './utils';
 import { gunzip, urlBase64ToUint8Array } from './codec';
@@ -370,6 +371,9 @@ export function createNewProfile(name: string): UserProfile {
     childId: generateProfileId(),
     startDate: now,
     facts: createInitialFacts(),
+    // Tenu dès la création : un parcours absent veut dire « profil antérieur »,
+    // à reconstituer (cf. lib/journey).
+    journey: [],
     totalSessions: 0,
     currentStreak: 0,
     longestStreak: 0,
@@ -512,6 +516,10 @@ export function normalizeProfile(profile: UserProfile): UserProfile {
   for (const session of profile.sessionHistory) {
     session.kind ??= session.questions?.[0]?.kind ?? 'mult';
   }
+  // Parcours (specs §5.2) : reconstitué au premier chargement, puis complété
+  // des séances qu'une version antérieure aurait jouées sans le tenir.
+  if (!Array.isArray(profile.journey)) delete profile.journey;
+  profile.journey = journeyOf(profile);
   // Séance du jour par matière. Avant la conjugaison, toute séance était une
   // séance de maths : `lastSessionDate` EST la date de la dernière séance de
   // maths — sans ce report, un profil migré se verrait reproposer sa séance de

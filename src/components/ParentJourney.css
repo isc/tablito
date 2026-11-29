@@ -1,0 +1,166 @@
+/* Page « Son parcours » de l'espace parent (cf. ParentJourney.tsx). Cartes,
+   sur-titres et notes : cf. ParentOverview.css ; titres et légendes de carte :
+   ParentSubjectDetail.css. */
+
+/* Une couleur par type de question : celle de sa pastille dans « À retravailler »
+   (cf. ParentDashboard.css), sauf ÷ et reste. Sur une même courbe, le miel et
+   le corail de leurs pastilles se confondaient (écart de 13,6 en vision
+   normale, sous le plancher de 15) ; ces deux crans plus francs passent à 15,5,
+   et à 7 en deutéranopie, que rattrapent la légende, les valeurs en bout de
+   courbe et le tableau. */
+.parent-journey-series--mult { color: var(--indigo); }
+.parent-journey-series--div { color: #c28a14; }
+.parent-journey-series--rem { color: #d9452a; }
+.parent-journey-series--conj { color: var(--sage); }
+.parent-journey-series--irr { color: var(--sky); }
+
+/* === « Au début → maintenant », une ligne par type de question === */
+
+.parent-journey-deltas {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.parent-journey-delta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.parent-journey-delta-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.parent-journey-delta-name {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.parent-journey-delta-period {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.parent-journey-delta-line {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.parent-journey-swatch {
+  flex-shrink: 0;
+  background: currentColor;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  align-self: center;
+}
+
+/* === Courbes === */
+
+.parent-journey-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.parent-journey-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.parent-journey-metric {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.parent-journey-legend + .parent-journey-metric {
+  margin-top: 10px;
+}
+
+.parent-journey-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.parent-journey-tick {
+  font-size: 10px;
+  fill: var(--ink-muted);
+}
+
+.parent-journey-end {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.parent-journey-cursor {
+  stroke: var(--ink-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+/* === Les chiffres, repliés === */
+
+.parent-journey-numbers {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.parent-journey-numbers summary {
+  font-weight: 700;
+  color: var(--indigo);
+  cursor: pointer;
+}
+
+.parent-journey-numbers table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.parent-journey-numbers th,
+.parent-journey-numbers td {
+  padding: 4px 0;
+  text-align: right;
+  vertical-align: top;
+}
+
+.parent-journey-numbers th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.parent-journey-numbers thead th {
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-left: 8px;
+}
+
+.parent-journey-numbers tbody tr + tr {
+  border-top: 1px solid var(--line-soft);
+}

@@ -1,5 +1,7 @@
 import { formatList, localeFor, useStrings, type Lang } from './lang';
 import { remainderZoneTitleStrings } from './progress';
+import type { FactKind } from '../types';
+import type { Subject } from '../lib/hardestFacts';
 
 // Strings de l'espace parent : ParentDashboard et ses pages, lignes de
 // notification et FeedbackModal (le portail d'entrée a les siennes, chargées au
@@ -692,6 +694,22 @@ export const parentDashboardStrings = {
   fr: parentDashboardFr,
   en: parentDashboardEn,
 };
+
+/** Le nom de chaque type de question (« Divisions avec reste »). */
+export const kindNames = (t: ParentDashboardStrings): Record<FactKind, string> => ({
+  mult: t.multiplications,
+  div: t.divisions,
+  rem: t.remaindersLong,
+  conj: t.conjugations,
+  irr: t.irregularVerbs,
+});
+
+/** Le titre de la page de chaque matière. */
+export const subjectTitles = (t: ParentDashboardStrings): Record<Subject, string> => ({
+  math: t.math,
+  conj: t.conjugations,
+  irr: t.irregularVerbs,
+});
 
 export function useParentDashboardStrings(): ParentDashboardStrings {
   return useStrings(parentDashboardStrings);
