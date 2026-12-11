@@ -1,16 +1,18 @@
-import { cleanup, render, act } from '@testing-library/preact';
+import { cleanup, fireEvent, render, act } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SessionScreen from '../screens/SessionScreen';
 import { useInputMode } from '../hooks/useInputMode';
-import type { SessionItem, RemainderFact } from '../types';
 import { useEffect } from 'react';
+import { remItem } from './helpers/mathItems';
+import type { SessionItem } from '../types';
 
 // Division avec reste en mode VOCAL (specs §12.5) : la question se répond en
 // deux temps sur le même écran (quotient, puis reste), ou d'une traite
-// (« six, reste un »). Entre les deux, l'app
-// lit « Et il reste combien ? » — et sur Android le micro est coupé pendant la
-// synthèse puis rouvert à la fin. C'est ce ré-armement du micro pour l'étape 2
-// qu'on vérifie ici : sans lui, l'enfant reste bloqué face à un micro mort.
+// (« six, reste un »). Entre les deux, à la première question de la séance,
+// l'app lit « Et il reste combien ? » — et sur Android le micro est coupé
+// pendant la synthèse puis rouvert à la fin. C'est ce ré-armement du micro
+// pour l'étape 2 qu'on vérifie ici : sans lui, l'enfant reste bloqué face à un
+// micro mort. Aux questions suivantes, l'étape 2 arrive sans relance parlée.
 
 // Android : micro coupé pendant la TTS (cf. commentaire de tête de VoiceInput).
 vi.mock('../lib/install', async (importOriginal) => ({
@@ -86,12 +88,7 @@ function emit(transcript: string, isFinal: boolean): void {
 }
 
 // 13 ÷ 2 = 6, reste 1.
-function remainderQuestion(): SessionItem {
-  const fact: RemainderFact = {
-    divisor: 2, quotient: 6, box: 3, lastSeen: '', nextDue: '', history: [], introduced: true,
-  };
-  return { kind: 'rem', fact, remainder: 1, isIntroduction: false, isRetry: false, isBonusReview: false };
-}
+const remainderQuestion = () => remItem(2, 6, 1);
 
 function VoiceMode() {
   const { setInputMode } = useInputMode();
@@ -210,6 +207,57 @@ describe('Division avec reste en vocal', () => {
     await settle();
     expect(live?.running).toBe(true);
     expect(startCalls).toBeGreaterThan(startsAfterQuestion);
+  });
+
+  it('sans relance parlée à la 2ᵉ question, le micro reste ouvert pour le reste', async () => {
+    render(<VoiceMode />);
+    const onAnswer = vi.fn();
+    render(
+      <SessionScreen
+        // 13 ÷ 2 = 6 reste 1, puis 23 ÷ 4 = 5 reste 3.
+        questions={[remainderQuestion(), remItem(4, 5, 3)]}
+        onComplete={() => {}}
+        onQuit={() => {}}
+        onAnswer={onAnswer}
+        onConjAnswer={() => {}}
+      />,
+    );
+    await flush();
+    endSpeech();
+    await flush();
+
+    // 1ʳᵉ question, avec la relance.
+    emit('six', true);
+    await flush();
+    endSpeech();
+    await flush();
+    emit('un', false);
+    await flush();
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+
+    // 2ᵉ question : lecture de l'énoncé, puis le quotient seul.
+    fireEvent.click(document.querySelector('.feedback-overlay')!);
+    await flush();
+    endSpeech();
+    await flush();
+    const quotientStep = stepLabel();
+    emit('cinq', true);
+    await flush();
+    expect(stepLabel()).not.toBe(quotientStep);
+    expect(pendingSources).toHaveLength(0);
+
+    // Le recognizer se ferme de lui-même après un final : il doit repartir
+    // sans attendre une fin de synthèse qui ne viendra pas.
+    act(() => {
+      live!.running = false;
+      live!.onend?.();
+    });
+    await settle();
+    expect(live?.running).toBe(true);
+    emit('trois', false);
+    await flush();
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+    expect(onAnswer.mock.calls[1][0]).toMatchObject({ correct: true, answered: 5, answeredRemainder: 3 });
   });
 
   async function renderQuestion(question = remainderQuestion()) {

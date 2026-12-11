@@ -310,6 +310,9 @@ export default function SessionScreen({
   // Niveau 3 — saisie en deux temps (specs §12.5) : quotient validé de la
   // question en cours, null tant qu'on est à l'étape 1 (« Combien de fois ? »).
   const [remQuotient, setRemQuotient] = useState<number | null>(null);
+  // La relance parlée de l'étape 2 (« Et il reste combien ? ») n'est dite
+  // qu'une fois par séance (specs §12.5).
+  const remPromptSpokenRef = useRef(false);
   // Division : seconde chance en cours après une erreur de signe (27 pour
   // 9 ÷ 3). Une seule par présentation de question (specs §11.6).
   const [signSlip, setSignSlip] = useState(false);
@@ -518,7 +521,10 @@ export default function SessionScreen({
       if (currentItem.kind === 'rem' && quotient === null && value === currentItem.fact.quotient) {
         stopSpeech();
         setRemQuotient(value);
-        speak('rem-rest');
+        if (!remPromptSpokenRef.current) {
+          remPromptSpokenRef.current = true;
+          speak('rem-rest');
+        }
         return;
       }
 
