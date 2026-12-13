@@ -110,7 +110,7 @@ export type ConjFactKind = 'ending' | 'irregular' | 'stem';
  * Contrairement à MultiFact/DivisionFact, le fait persisté ne porte QUE sa clé :
  * la définition (temps, personne, verbe, phrases porteuses…) vit dans
  * l'inventaire statique de `lib/conjugationFacts.ts`, résolue par
- * `conjFactDef(key)`. Un inventaire de 86 entrées avec 2-3 phrases porteuses
+ * `conjFactDef(key)`. Un inventaire de 106 entrées avec 2-3 phrases porteuses
  * chacune n'a rien à faire dans le localStorage de chaque profil, et cette
  * indirection rend les corrections de l'inventaire (typo dans une phrase,
  * ajout d'une porteuse) rétro-actives sans migration.

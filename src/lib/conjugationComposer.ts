@@ -5,7 +5,6 @@ import type {
   ConjPerson,
   ConjSessionQuestion,
   ConjSimpleTense,
-  ConjTense,
   UserProfile,
 } from '../types';
 import {
@@ -37,6 +36,7 @@ import {
 } from './conjugationFacts';
 import {
   CONJ_CONTRAST_PAIRS,
+  CONJ_E_ER_PAIR,
   CONJ_INTRO_SPACING_DAYS,
   canConjBeAdjacent,
   canConjCoexist,
@@ -104,8 +104,10 @@ export const CONJ_GROUP2_BADGE_ID = 'conj-groupe-2';
 export const CONJ_E_ER_BADGE_ID = 'conj-e-ou-er';
 export const CONJ_PASSE_BADGE_ID = 'conj-temps-passe';
 
-/** Les deux faits du badge « é ou er ? » : le participe en -é et l'infinitif. */
-export const CONJ_E_ER_KEYS: readonly string[] = ['pc-g1', 'pc-inf'];
+/** Les deux faits du badge « é ou er ? » : la paire de contraste du niveau 3. */
+export function conjEOuErFacts<T extends { key: string }>(facts: readonly T[]): T[] {
+  return facts.filter((f) => CONJ_E_ER_PAIR.includes(f.key));
+}
 
 /** Badge par verbe irrégulier (§7.2, specs §15.8) : `conj-verbe-etre`, … */
 export const CONJ_VERB_BADGE_PREFIX = 'conj-verbe-';
@@ -197,7 +199,7 @@ export function hasNewConjLevel(profile: ConjProfile): boolean {
 
 // --- Ordre d'introduction à l'intérieur d'un temps --------------------------
 
-const TENSE_RANK: Record<ConjTense, number> = { present: 0, imparfait: 1, futur: 2, passe: 3, infinitif: 3 };
+const TENSE_RANK: Record<ConjSimpleTense, number> = { present: 0, imparfait: 1, futur: 2 };
 const KIND_RANK = { ending: 0, stem: 1, irregular: 2 } as const;
 
 function personRank(person: ConjPerson): number {
@@ -222,7 +224,7 @@ function verbRank(verb: string | null): number {
  * tôt, juste après les deux règles et les deux auxiliaires.
  */
 export function conjIntroRank(def: ConjFactDef): number {
-  if (def.level === 3) return 10000 + conjFactDefs().indexOf(def);
+  if (!isConjSimpleTense(def.tense)) return 10000 + conjFactDefs().indexOf(def);
   return (
     TENSE_RANK[def.tense] * 1000 +
     KIND_RANK[def.kind] * 100 +
@@ -342,7 +344,7 @@ export function composeConjSession(profile: ConjProfile, now: string): ConjSessi
 
   const newFacts: ConjFact[] = [];
   // Mesuré sur le seul niveau en cours, comme en maths : la fin de parcours est le
-  // dernier cinquième de CE jeu de faits, pas des 86.
+  // dernier cinquième de CE jeu de faits, pas de tout l'inventaire.
   const introBudget = newFactBudget(level > 1 ? conjFactsOfLevel(facts, level) : facts, today, CONJ_MAX_NEW_FACTS);
   if (introBudget > 0) {
     const candidates = facts

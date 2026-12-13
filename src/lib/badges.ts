@@ -7,7 +7,6 @@ import type {
   RemainderFact,
   ConjFact,
   ConjSimpleTense,
-  ConjTense,
   FactKind,
 } from '../types';
 import { BADGE_IDS } from '../types';
@@ -20,7 +19,7 @@ import {
   withUnlockedConjFacts,
   isConjLevel3Unlocked,
   CONJ_E_ER_BADGE_ID,
-  CONJ_E_ER_KEYS,
+  conjEOuErFacts,
   CONJ_PASSE_BADGE_ID,
 } from './conjugationComposer';
 import {
@@ -32,6 +31,7 @@ import {
   conjFactsOfTense,
   conjFactsOfVerb,
   isConjGroup2Def,
+  isConjSimpleTense,
 } from './conjugationFacts';
 import { allMastered, countMastered } from './leitner';
 import { IRR_FAMILIES, type IrrFamily } from './irregularVerbs';
@@ -597,8 +597,7 @@ function buildConjLevel3BadgeDefinitions(): BadgeDefinition[] {
       ...i.conjEOuEr,
       icon: '✏️',
       color: 'var(--sage)',
-      progressFor: (p: UserProfile) =>
-        masteryProgress((p.conjFacts ?? []).filter((f) => CONJ_E_ER_KEYS.includes(f.key)), i.units.box4plus),
+      progressFor: (p: UserProfile) => masteryProgress(conjEOuErFacts(p.conjFacts ?? []), i.units.box4plus),
     },
     {
       id: CONJ_PASSE_BADGE_ID,
@@ -867,18 +866,17 @@ export function checkBadges(
     // UN passage sur les faits, regroupés à la fois par temps et par verbe, au
     // lieu d'un filtrage de l'inventaire complet par badge. Les temps ne comptent
     // que le niveau 1, comme conjFactsOfTense.
-    const byTense = new Map<ConjTense, ConjFact[]>();
+    const byTense = new Map<ConjSimpleTense, ConjFact[]>();
     const byVerb = new Map<string, ConjFact[]>();
     const group2: ConjFact[] = [];
     const level3: ConjFact[] = [];
     for (const fact of conjFacts) {
       const def = conjFactDef(fact.key);
       if (!def) continue;
-      if (def.level === 3) {
-        // Ni badge de temps du socle, ni badge de verbe (cf. conjFactsOfVerb).
-        level3.push(fact);
-        continue;
-      }
+      if (def.level === 3) level3.push(fact);
+      // Ni badge de temps du socle, ni badge de verbe : même critère que
+      // conjFactsOfVerb, qui mesure leur barre de progression.
+      if (!isConjSimpleTense(def.tense)) continue;
       if (def.level === 1) pushTo(byTense, def.tense, fact);
       if (def.verb) pushTo(byVerb, def.verb, fact);
       if (isConjGroup2Def(def)) group2.push(fact);
@@ -890,7 +888,7 @@ export function checkBadges(
       if (allConjMastered(facts)) earn(conjVerbBadgeId(verb));
     }
     if (allConjMastered(group2)) earn(CONJ_GROUP2_BADGE_ID);
-    if (allConjMastered(level3.filter((f) => CONJ_E_ER_KEYS.includes(f.key)))) earn(CONJ_E_ER_BADGE_ID);
+    if (allConjMastered(conjEOuErFacts(level3))) earn(CONJ_E_ER_BADGE_ID);
     if (allConjMastered(level3)) earn(CONJ_PASSE_BADGE_ID);
   }
 

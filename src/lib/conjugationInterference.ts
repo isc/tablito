@@ -62,10 +62,9 @@ export const CONJ_INTERFERENCE_GROUPS: readonly (readonly string[])[] = [
  * entrelacées une fois les deux faits en boîte ≥ 3 — c'est l'entrelacement qui
  * construit la discrimination (Rohrer & Taylor 2007).
  */
-export const CONJ_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [
-  ['fut-je', 'imp-je'],
-  ['pc-g1', 'pc-inf'],
-];
+export const CONJ_E_ER_PAIR: readonly [string, string] = ['pc-g1', 'pc-inf'];
+
+export const CONJ_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [['fut-je', 'imp-je'], CONJ_E_ER_PAIR];
 
 /**
  * Rôle d'un fait vis-à-vis de la règle « vous → -ez » :

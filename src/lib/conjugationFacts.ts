@@ -313,17 +313,12 @@ function participleFact(
   segment: readonly [string, string],
   carriers: readonly (readonly [person: ConjPerson, aux: string, before: string, after: string])[],
 ): ConjFactDef {
+  const persons = [...new Set(carriers.map(([person]) => person))];
   return {
+    ...irregularFact(verb, persons, segment.join(''), segment, []),
     key: `pc-${stripAccents(verb)}`,
     level: 3,
-    kind: 'irregular',
     tense: 'passe',
-    verb,
-    persons: [...new Set(carriers.map(([person]) => person))],
-    ending: null,
-    stem: null,
-    form: segment.join(''),
-    segment,
     carriers: auxCarriers(carriers.map(([person, ...rest]) => [verb, person, ...rest])),
   };
 }
@@ -1066,6 +1061,8 @@ export interface ConjQuestionView {
   /**
    * Pronom sujet prêt à afficher, élision comprise : « nous », « j’ ». Au
    * niveau 3, le verbe conjugué affiché en fait partie : « j’ai », « il va ».
+   * Le mode vocal l'ignore donc, comme le pronom, quand l'enfant le redit avant
+   * d'épeler : sans ça, le « a » de « il a fait » compterait pour une lettre.
    */
   subject: string;
   /** Le fait nommé pour un humain : pronom + forme (« nous mangeons »). */
