@@ -6,6 +6,7 @@ import type {
   DivisionFact,
   RemainderFact,
   ConjFact,
+  ConjSimpleTense,
   ConjTense,
   FactKind,
 } from '../types';
@@ -16,13 +17,18 @@ import {
   allConjMastered,
   conjVerbBadgeId,
   isConjLevel2Unlocked,
-  withConjLevel2Facts,
+  withUnlockedConjFacts,
+  isConjLevel3Unlocked,
+  CONJ_E_ER_BADGE_ID,
+  CONJ_E_ER_KEYS,
+  CONJ_PASSE_BADGE_ID,
 } from './conjugationComposer';
 import {
   CONJ_IRREGULAR_VERBS,
   CONJ_LEVEL2_VERBS,
   CONJ_TENSES,
   conjFactDef,
+  conjFactsOfLevel,
   conjFactsOfTense,
   conjFactsOfVerb,
   isConjGroup2Def,
@@ -499,7 +505,7 @@ function buildRemainderBadgeDefinitions(): BadgeDefinition[] {
 // Glyphes des médaillons. Le disque est petit : il ne tient qu'un emoji ou
 // deux caractères (cf. ×N / ÷N). D'où un pictogramme par temps — le marqueur
 // temporel de la phrase porteuse : hier, aujourd'hui, demain…
-const CONJ_TENSE_ICON: Record<ConjTense, string> = {
+const CONJ_TENSE_ICON: Record<ConjSimpleTense, string> = {
   present: '☀️',
   imparfait: '🕰️',
   futur: '🔮',
@@ -582,6 +588,28 @@ function buildConjLevel2BadgeDefinitions(): BadgeDefinition[] {
   ];
 }
 
+// Niveau 3 : la paire é / er, puis le passé composé en entier.
+function buildConjLevel3BadgeDefinitions(): BadgeDefinition[] {
+  const i = getBadgeI18n();
+  return [
+    {
+      id: CONJ_E_ER_BADGE_ID,
+      ...i.conjEOuEr,
+      icon: '✏️',
+      color: 'var(--sage)',
+      progressFor: (p: UserProfile) =>
+        masteryProgress((p.conjFacts ?? []).filter((f) => CONJ_E_ER_KEYS.includes(f.key)), i.units.box4plus),
+    },
+    {
+      id: CONJ_PASSE_BADGE_ID,
+      ...i.conjTense('passe'),
+      icon: '⏪',
+      color: 'var(--indigo)',
+      progressFor: (p: UserProfile) => masteryProgress(conjFactsOfLevel(p.conjFacts ?? [], 3), i.units.box4plus),
+    },
+  ];
+}
+
 function buildConjBadgeDefinitions(): BadgeDefinition[] {
   const i = getBadgeI18n();
   return [
@@ -608,6 +636,7 @@ let cachedDivision: BadgeDefinition[] = [];
 let cachedRemainder: BadgeDefinition[] = [];
 let cachedConj: BadgeDefinition[] = [];
 let cachedConjLevel2: BadgeDefinition[] = [];
+let cachedConjLevel3: BadgeDefinition[] = [];
 let cachedIrr: BadgeDefinition[] = [];
 let cachedMap: Map<string, BadgeDefinition> = new Map();
 
@@ -620,6 +649,7 @@ function ensureCache(): void {
   cachedRemainder = buildRemainderBadgeDefinitions();
   cachedConj = buildConjBadgeDefinitions();
   cachedConjLevel2 = buildConjLevel2BadgeDefinitions();
+  cachedConjLevel3 = buildConjLevel3BadgeDefinitions();
   cachedIrr = buildIrrBadgeDefinitions();
   cachedMap = new Map(
     [
@@ -629,6 +659,7 @@ function ensureCache(): void {
       ...cachedRemainder,
       ...cachedConj,
       ...cachedConjLevel2,
+      ...cachedConjLevel3,
       ...cachedIrr,
     ].map((d) => [d.id, d]),
   );
@@ -663,6 +694,11 @@ export function getConjBadgeDefinitions(): BadgeDefinition[] {
 function getConjLevel2BadgeDefinitions(): BadgeDefinition[] {
   ensureCache();
   return cachedConjLevel2;
+}
+
+function getConjLevel3BadgeDefinitions(): BadgeDefinition[] {
+  ensureCache();
+  return cachedConjLevel3;
 }
 
 export function getIrrBadgeDefinitions(): BadgeDefinition[] {
@@ -712,7 +748,8 @@ export function visibleBadges(profile: UserProfile): VisibleBadges {
   // anglais (matière fr-only) — même révélation différée que ci-dessus.
   if (isConjVisible(profile)) {
     const level2 = isConjLevel2Unlocked(profile.badges) ? getConjLevel2BadgeDefinitions() : [];
-    bySubject.set('conj', [{ section: 'conj', defs: [...getConjBadgeDefinitions(), ...level2] }]);
+    const level3 = isConjLevel3Unlocked(profile.badges) ? getConjLevel3BadgeDefinitions() : [];
+    bySubject.set('conj', [{ section: 'conj', defs: [...getConjBadgeDefinitions(), ...level2, ...level3] }]);
   }
   // Verbes irréguliers : même révélation différée, jamais en anglais.
   if (isIrrVisible(profile)) {
@@ -728,12 +765,13 @@ export function visibleBadgeDefinitions(profile: UserProfile): BadgeDefinition[]
 
 /**
  * Ajoute des badges au profil, avec ce qu'ils ouvrent : le dernier badge de temps
- * fait entrer dans le profil les faits du niveau 2 de la conjugaison. Passer par
+ * fait entrer dans le profil les faits du niveau 2 de la conjugaison, le dernier
+ * badge du niveau 2 ceux du niveau 3. Passer par
  * ici garantit qu'un profil qui a ces badges a aussi ces faits (specs §15.7).
  */
 export function addBadges(profile: UserProfile, earned: Badge[]): void {
   profile.badges = [...profile.badges, ...earned];
-  const conjFacts = withConjLevel2Facts(profile);
+  const conjFacts = withUnlockedConjFacts(profile);
   if (conjFacts) profile.conjFacts = conjFacts;
 }
 
@@ -832,9 +870,15 @@ export function checkBadges(
     const byTense = new Map<ConjTense, ConjFact[]>();
     const byVerb = new Map<string, ConjFact[]>();
     const group2: ConjFact[] = [];
+    const level3: ConjFact[] = [];
     for (const fact of conjFacts) {
       const def = conjFactDef(fact.key);
       if (!def) continue;
+      if (def.level === 3) {
+        // Ni badge de temps du socle, ni badge de verbe (cf. conjFactsOfVerb).
+        level3.push(fact);
+        continue;
+      }
       if (def.level === 1) pushTo(byTense, def.tense, fact);
       if (def.verb) pushTo(byVerb, def.verb, fact);
       if (isConjGroup2Def(def)) group2.push(fact);
@@ -846,6 +890,8 @@ export function checkBadges(
       if (allConjMastered(facts)) earn(conjVerbBadgeId(verb));
     }
     if (allConjMastered(group2)) earn(CONJ_GROUP2_BADGE_ID);
+    if (allConjMastered(level3.filter((f) => CONJ_E_ER_KEYS.includes(f.key)))) earn(CONJ_E_ER_BADGE_ID);
+    if (allConjMastered(level3)) earn(CONJ_PASSE_BADGE_ID);
   }
 
   // Verbes irréguliers — un badge par famille consolidée. Même court-circuit

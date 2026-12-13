@@ -18,7 +18,7 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import type { FactKind, SessionResult, UserProfile } from '../types';
 import { activeLevel, hasOpenedIrr, unlockedMathLevels, type MathLevel } from '../lib/badges';
-import { isConjLevel2Unlocked } from '../lib/conjugationComposer';
+import { isConjLevel2Unlocked, isConjLevel3Unlocked } from '../lib/conjugationComposer';
 import { countMastered, factsOf } from '../lib/leitner';
 import {
   getHardestFacts,
@@ -200,6 +200,12 @@ function ParentSubjectDetail({ profile, subject, onUpdateProfile }: ParentSubjec
               <>
                 <p className="parent-section-subtitle">{t.conjLevel2Grid}</p>
                 <ConjProgressGrid facts={profile.conjFacts ?? []} level={2} />
+              </>
+            )}
+            {isConjLevel3Unlocked(profile.badges) && (
+              <>
+                <p className="parent-section-subtitle">{t.conjLevel3Grid}</p>
+                <ConjProgressGrid facts={profile.conjFacts ?? []} level={3} />
               </>
             )}
           </>

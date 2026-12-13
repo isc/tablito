@@ -1,4 +1,4 @@
-import type { ConjFact, ConjFactKind, ConjLevel, ConjPerson, ConjTense } from '../types';
+import type { ConjFact, ConjFactKind, ConjLevel, ConjPerson, ConjSimpleTense, ConjTense } from '../types';
 
 // === Matière conjugaison — l'inventaire (spec Verbito §3) ===
 //
@@ -14,6 +14,13 @@ import type { ConjFact, ConjFactKind, ConjLevel, ConjPerson, ConjTense } from '.
 //   présent irréguliers  3 verbes × 6 personnes − 3 fusions je/tu          → 15
 //   futur                2 radicaux irréguliers (pourr-, voudr-)           →  2
 //
+// Le niveau 3 ajoute le passé composé, auxiliaire affiché, participe à taper :
+// 20 faits, ouverts une fois le niveau 2 maîtrisé :
+//   règles               -é (chanté), -i (fini), -u (attendu), et l'infinitif
+//                        en -er après un autre verbe (il va chanter)       →  4
+//   participes stockés   été, eu, fait, dit, pris, venu, vu, pu, voulu,
+//                        mis, écrit, lu, su, bu, ouvert, parti             → 16
+//
 // Deux systèmes cohabitent (Pinker 1999, spec §2.1) : les RÈGLES productives
 // (terminaisons, marques de personne — cf. conjugationRules.ts) et les
 // FORMES stockées (les irréguliers fréquents). Les deux sont des faits Leitner,
@@ -24,7 +31,14 @@ import type { ConjFact, ConjFactKind, ConjLevel, ConjPerson, ConjTense } from '.
 
 export const CONJ_PERSONS: readonly ConjPerson[] = ['je', 'tu', 'il', 'nous', 'vous', 'ils'];
 
-export const CONJ_TENSES: readonly ConjTense[] = ['present', 'imparfait', 'futur'];
+// Les trois temps simples du socle, dans l'ordre où ils s'ouvrent. Le passé
+// composé et l'infinitif du niveau 3 n'en sont pas : ni chaîne de déblocage, ni
+// terminaisons de personne.
+export const CONJ_TENSES: readonly ConjSimpleTense[] = ['present', 'imparfait', 'futur'];
+
+export function isConjSimpleTense(tense: ConjTense): tense is ConjSimpleTense {
+  return (CONJ_TENSES as readonly ConjTense[]).includes(tense);
+}
 
 // Verbes support du 1er groupe (spec §3.1) : fréquents, concrets, imageables.
 // `manger` est là EXPRÈS, pour le piège orthographique « nous man|geons ».
@@ -97,13 +111,13 @@ export const CONJ_FUTUR_ENDINGS: Record<ConjPerson, string> = {
   ils: 'ont',
 };
 
-export function conjEndings(tense: ConjTense): Record<ConjPerson, string> {
+export function conjEndings(tense: ConjSimpleTense): Record<ConjPerson, string> {
   if (tense === 'imparfait') return CONJ_IMPARFAIT_ENDINGS;
   if (tense === 'futur') return CONJ_FUTUR_ENDINGS;
   return CONJ_PRESENT_G1_ENDINGS;
 }
 
-const TENSE_SLUG: Record<ConjTense, string> = {
+const TENSE_SLUG: Record<ConjSimpleTense, string> = {
   present: 'pres',
   imparfait: 'imp',
   futur: 'fut',
@@ -128,6 +142,13 @@ export interface ConjCarrier {
   person: ConjPerson;
   /** Marqueur temporel, ponctuation comprise : « Hier, ». */
   before: string;
+  /**
+   * Niveau 3 : le verbe conjugué affiché devant la forme à taper. L'auxiliaire
+   * du passé composé (« ai », « est »), ou le verbe qui commande l'infinitif
+   * (« va », « veux »). Avec être, la personne est toujours « il » : l'accord du
+   * participe ne se pose pas (specs §15.3).
+   */
+  aux?: string;
   /** Fin de phrase, après la forme verbale : « une chanson. ». */
   after: string;
 }
@@ -169,7 +190,7 @@ type CarrierSpec = readonly [verb: string, before: string, after: string];
 type PersonCarrierSpec = readonly [person: ConjPerson, before: string, after: string];
 
 function endingFact(
-  tense: ConjTense,
+  tense: ConjSimpleTense,
   person: ConjPerson,
   carriers: readonly CarrierSpec[],
 ): ConjFactDef {
@@ -212,7 +233,7 @@ function irregularFact(
 }
 
 function stemFact(
-  tense: ConjTense,
+  tense: ConjSimpleTense,
   verb: string,
   stem: string,
   carriers: readonly PersonCarrierSpec[],
@@ -248,9 +269,68 @@ export function isConjGroup2Def(def: Pick<ConjFactDef, 'key'>): boolean {
   return def.key.startsWith(GROUP2_KEY_PREFIX);
 }
 
+// --- Niveau 3 : le passé composé, participe seul (specs §15.3) ----------------
+
+/** Porteuse du niveau 3 : le verbe, la personne, et le verbe conjugué affiché. */
+type AuxCarrierSpec = readonly [verb: string, person: ConjPerson, aux: string, before: string, after: string];
+
+function auxCarriers(specs: readonly AuxCarrierSpec[]): ConjCarrier[] {
+  return specs.map(([verb, person, aux, before, after]) => ({ verb, person, aux, before, after }));
+}
+
+/**
+ * Une règle du niveau 3 : le radical est affiché (chant-, fin-, attend-),
+ * l'enfant tape la fin du mot. `tense` vaut 'infinitif' pour le seul fait qui
+ * n'est pas un participe : le -er qui suit un autre verbe.
+ */
+function participleRuleFact(
+  slug: string,
+  ending: string,
+  carriers: readonly AuxCarrierSpec[],
+  tense: ConjTense = 'passe',
+): ConjFactDef {
+  return {
+    key: `pc-${slug}`,
+    level: 3,
+    kind: 'ending',
+    tense,
+    verb: null,
+    persons: [...new Set(carriers.map(([, person]) => person))],
+    ending,
+    stem: null,
+    form: null,
+    segment: null,
+    carriers: auxCarriers(carriers),
+  };
+}
+
+/**
+ * Un participe stocké, tapé en entier. La segmentation met en couleur ce qui
+ * est à retenir : la lettre muette (fai|t, pri|s) ou le -u (ven|u).
+ */
+function participleFact(
+  verb: string,
+  segment: readonly [string, string],
+  carriers: readonly (readonly [person: ConjPerson, aux: string, before: string, after: string])[],
+): ConjFactDef {
+  return {
+    key: `pc-${stripAccents(verb)}`,
+    level: 3,
+    kind: 'irregular',
+    tense: 'passe',
+    verb,
+    persons: [...new Set(carriers.map(([person]) => person))],
+    ending: null,
+    stem: null,
+    form: segment.join(''),
+    segment,
+    carriers: auxCarriers(carriers.map(([person, ...rest]) => [verb, person, ...rest])),
+  };
+}
+
 /**
  * Construit l'inventaire. Appelé au plus une fois, à la PREMIÈRE lecture de
- * `conjFactDefs()` : les 86 définitions et leurs ~205 phrases porteuses ne
+ * `conjFactDefs()` : les 106 définitions et leurs ~250 phrases porteuses ne
  * s'évaluent pas au chargement du module. La conjugaison est une matière qu'on
  * n'ouvre pas tous les jours (et jamais en anglais) — un boot qui ne la touche
  * pas ne paie rien.
@@ -721,6 +801,112 @@ const LEVEL2: ConjFactDef[] = [
   ...FUTUR_LEVEL2,
 ].map((def) => ({ ...def, level: 2 }));
 
+// --- Niveau 3 (specs §15.3) -------------------------------------------------
+//
+// Le passé composé, dernier temps du programme de CM1. L'auxiliaire est affiché,
+// l'enfant tape le participe : la question reste à un mot. L'ordre de ce tableau
+// est l'ordre d'introduction (cf. conjIntroRank) et celui de la grille.
+//
+// Avec être (aller, venir, partir), la personne est toujours « il » : le
+// participe s'accorde avec le sujet, et cet accord est hors périmètre du niveau.
+// Avec avoir, aucune porteuse n'a de complément placé avant le verbe.
+
+const LEVEL3: ConjFactDef[] = [
+  participleRuleFact('g1', 'é', [
+    ['chanter', 'je', 'ai', 'Hier,', 'une chanson.'],
+    ['jouer', 'nous', 'avons', 'Ce matin,', 'aux billes.'],
+    ['aller', 'il', 'est', 'Hier,', 'à la piscine.'],
+  ]),
+  participleRuleFact('g2', 'i', [
+    ['finir', 'je', 'ai', 'Hier,', 'mes devoirs.'],
+    ['choisir', 'tu', 'as', 'Ce matin,', 'ton dessert.'],
+    ['grandir', 'ils', 'ont', 'Cette année,', 'très vite.'],
+  ]),
+  participleFact('être', ['été', ''], [
+    ['je', 'ai', 'Hier,', 'malade.'],
+    ['tu', 'as', 'Ce matin,', 'très sage.'],
+  ]),
+  participleFact('avoir', ['e', 'u'], [
+    ['je', 'ai', 'Hier,', 'peur.'],
+    ['ils', 'ont', 'La semaine dernière,', 'une surprise.'],
+  ]),
+  // Le piège é / er : le même son, mais après un verbe qui n'est ni avoir ni
+  // être, c'est l'infinitif. Seul fait du niveau qui n'est pas un participe.
+  participleRuleFact(
+    'inf',
+    'er',
+    [
+      ['chanter', 'il', 'va', 'Demain,', 'à la fête.'],
+      ['jouer', 'tu', 'veux', 'Maintenant,', 'dehors.'],
+      ['regarder', 'nous', 'pouvons', 'Ce soir,', 'un film.'],
+    ],
+    'infinitif',
+  ),
+  participleFact('faire', ['fai', 't'], [
+    ['je', 'ai', 'Hier,', 'un gâteau.'],
+    ['vous', 'avez', 'Ce matin,', 'du vélo.'],
+  ]),
+  participleFact('dire', ['di', 't'], [
+    ['tu', 'as', 'Hier,', 'la vérité.'],
+    ['il', 'a', 'Ce matin,', 'bonjour.'],
+  ]),
+  participleFact('prendre', ['pri', 's'], [
+    ['je', 'ai', 'Hier,', 'le bus.'],
+    ['nous', 'avons', 'Ce matin,', 'des photos.'],
+  ]),
+  participleFact('venir', ['ven', 'u'], [
+    ['il', 'est', 'Hier,', 'avec moi.'],
+    ['il', 'est', 'Ce matin,', 'à pied.'],
+  ]),
+  participleFact('voir', ['v', 'u'], [
+    ['je', 'ai', 'Hier,', 'un film.'],
+    ['vous', 'avez', 'Ce matin,', 'la neige.'],
+  ]),
+  participleFact('pouvoir', ['p', 'u'], [
+    ['je', 'ai', 'Hier,', 'venir.'],
+    ['ils', 'ont', 'Ce matin,', 'jouer dehors.'],
+  ]),
+  participleFact('vouloir', ['voul', 'u'], [
+    ['tu', 'as', 'Hier,', 'une glace.'],
+    ['nous', 'avons', 'Ce matin,', 'rester.'],
+  ]),
+  // Au-delà de la liste du programme : les verbes en -dre comme attendre, puis
+  // les participes les plus fréquents dans ce qu'un enfant écrit.
+  participleRuleFact('dre', 'u', [
+    ['attendre', 'je', 'ai', 'Hier,', 'le bus.'],
+    ['perdre', 'tu', 'as', 'Ce matin,', 'ton écharpe.'],
+    ['répondre', 'ils', 'ont', 'Hier,', 'à la question.'],
+  ]),
+  participleFact('mettre', ['mi', 's'], [
+    ['je', 'ai', 'Ce matin,', 'mon manteau.'],
+    ['vous', 'avez', 'Hier,', 'la table.'],
+  ]),
+  participleFact('écrire', ['écri', 't'], [
+    ['tu', 'as', 'Hier,', 'une lettre.'],
+    ['ils', 'ont', 'Ce matin,', 'leur prénom.'],
+  ]),
+  participleFact('lire', ['l', 'u'], [
+    ['je', 'ai', 'Hier,', 'ce livre.'],
+    ['nous', 'avons', 'Ce matin,', 'une histoire.'],
+  ]),
+  participleFact('savoir', ['s', 'u'], [
+    ['tu', 'as', 'Hier,', 'ta leçon.'],
+    ['il', 'a', 'Ce matin,', 'répondre.'],
+  ]),
+  participleFact('boire', ['b', 'u'], [
+    ['je', 'ai', 'Ce matin,', 'du lait.'],
+    ['vous', 'avez', 'Hier,', 'de l’eau.'],
+  ]),
+  participleFact('ouvrir', ['ouver', 't'], [
+    ['il', 'a', 'Hier,', 'la porte.'],
+    ['nous', 'avons', 'Ce matin,', 'les cadeaux.'],
+  ]),
+  participleFact('partir', ['part', 'i'], [
+    ['il', 'est', 'Hier,', 'à midi.'],
+    ['il', 'est', 'Ce matin,', 'en avance.'],
+  ]),
+];
+
   return [
     ...PRESENT_G1,
     ...PRESENT_ETRE,
@@ -733,13 +919,14 @@ const LEVEL2: ConjFactDef[] = [
     ...IMPARFAIT,
     ...FUTUR,
     ...LEVEL2,
+    ...LEVEL3,
   ];
 }
 
 let cachedDefs: readonly ConjFactDef[] | null = null;
 let cachedByKey: Map<string, ConjFactDef> | null = null;
 
-/** L'inventaire complet, les 2 niveaux : 86 faits, construit à la demande. */
+/** L'inventaire complet, les 3 niveaux : 106 faits, construit à la demande. */
 export function conjFactDefs(): readonly ConjFactDef[] {
   return (cachedDefs ??= buildConjFactDefs());
 }
@@ -772,7 +959,7 @@ export interface ConjGrid {
 
 /**
  * La grille d'un niveau : le plus petit carré qui contient ses faits (8×8 pour 63,
- * 5×5 pour 23), en ordre de lecture. L'image mystère de l'enfant et la grille de
+ * 5×5 pour 23 comme pour 20), en ordre de lecture. L'image mystère de l'enfant et la grille de
  * l'espace parent la partagent (§7.1) : le parent qui regarde la grille et
  * l'enfant qui regarde son image voient la même chose au même endroit.
  */
@@ -802,8 +989,8 @@ export function createConjFact(def: Pick<ConjFactDef, 'key'>): ConjFact {
 }
 
 /**
- * Les 63 faits du niveau 1. Ceux du niveau 2 n'entrent dans le profil qu'à son
- * ouverture (cf. `withConjLevel2Facts`) : tant qu'ils n'y sont pas, aucun compteur,
+ * Les 63 faits du niveau 1. Ceux des niveaux suivants n'entrent dans le profil qu'à
+ * leur ouverture (cf. `withUnlockedConjFacts`) : tant qu'ils n'y sont pas, aucun compteur,
  * aucune grille et aucun plafond d'introduction n'a à les écarter.
  */
 export function createInitialConjFacts(): ConjFact[] {
@@ -822,9 +1009,16 @@ export function conjFactsOfTense<T extends { key: string }>(facts: T[], tense: C
   });
 }
 
-/** Faits portés par un verbe irrégulier (badges « par verbe »). */
+/**
+ * Faits portés par un verbe irrégulier (badges « par verbe ») : ses formes aux
+ * temps simples. Son participe (niveau 3) n'y entre pas, pour la même raison
+ * que le niveau 2 n'entre pas dans les badges de temps.
+ */
 export function conjFactsOfVerb<T extends { key: string }>(facts: T[], verb: string): T[] {
-  return facts.filter((f) => conjFactDef(f.key)?.verb === verb);
+  return facts.filter((f) => {
+    const def = conjFactDef(f.key);
+    return def?.verb === verb && isConjSimpleTense(def.tense);
+  });
 }
 
 // --- Dérivation d'une question ---------------------------------------------
@@ -869,7 +1063,10 @@ export interface ConjQuestionView {
   carrier: ConjCarrier;
   verb: string;
   person: ConjPerson;
-  /** Pronom sujet prêt à afficher, élision comprise : « nous », « j’ ». */
+  /**
+   * Pronom sujet prêt à afficher, élision comprise : « nous », « j’ ». Au
+   * niveau 3, le verbe conjugué affiché en fait partie : « j’ai », « il va ».
+   */
   subject: string;
   /** Le fait nommé pour un humain : pronom + forme (« nous mangeons »). */
   label: string;
@@ -952,7 +1149,8 @@ export function resolveConjQuestion(def: ConjFactDef, carrierIndex: number): Con
     // évident) serait couvert sans qu'on ait à repasser ici.
     endingOnly = raw.length < verb.length - 1;
   } else if (def.kind === 'stem') {
-    segment = [def.stem as string, conjEndings(def.tense)[person]];
+    // Un radical irrégulier n'existe qu'aux temps simples (cf. stemFact).
+    segment = [def.stem as string, conjEndings(def.tense as ConjSimpleTense)[person]];
     endingOnly = false;
   } else {
     const [stem, mark] = def.segment as readonly [string, string];
@@ -966,7 +1164,8 @@ export function resolveConjQuestion(def: ConjFactDef, carrierIndex: number): Con
   // attendue, ou bien la ligne est vide et la forme entière est attendue.
   const displayedStem = endingOnly ? segment[0] : '';
   const expected = endingOnly ? segment[1] : form;
-  const subject = conjSubject(person, form);
+  const { aux } = carrier;
+  const subject = aux ? `${conjSubject(person, aux)}${aux} ` : conjSubject(person, form);
   const lead = `${carrier.before} ${subject}`;
   const tail = carrier.after ? ` ${carrier.after}` : '';
   const sentence = `${lead}${form}${tail}`;

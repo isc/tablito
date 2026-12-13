@@ -25,14 +25,14 @@ function keysOfTense(tense: ConjTense): string[] {
 }
 
 describe('CONJ_RULES', () => {
-  it('range les règles dans l’ordre de la spec : marques, imparfait, futur, piège de son, puis le niveau 2', () => {
+  it('range les règles dans l’ordre de la spec : marques, imparfait, futur, piège de son, puis les niveaux 2 et 3', () => {
     // Les mêmes objets que ceux de la séance : l'écran n'en réécrit aucune.
     const strategyOf = (key: string) => getConjStrategy(resolveConjQuestion(requireConjFactDef(key), 0));
     expect(strategyOf('pres-g1-je')).toBe(MARKS);
     expect(strategyOf('imp-je')).toBe(IMPARFAIT);
     expect(strategyOf('fut-je')).toBe(FUTUR);
     expect(strategyOf('pres-g1-nous')).toBe(SON_DOUX);
-    expect(CONJ_RULES).toHaveLength(7);
+    expect(CONJ_RULES).toHaveLength(11);
   });
 
   it('contient toutes les règles que la séance peut montrer, et elles seules', () => {
