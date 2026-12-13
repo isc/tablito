@@ -125,6 +125,9 @@
     position: relative;
     counter-increment: toc;
   }
+  /* Chapitre intercalé (12bis) : il ne décale pas la numérotation des suivants. */
+  nav.toc li.toc-bis { counter-increment: none; }
+  nav.toc li.toc-bis::before { content: '12b'; }
   nav.toc li::before {
     content: counter(toc);
     position: absolute;
@@ -346,6 +349,7 @@
     <li><a href="#metriques">Métriques de succès</a></li>
     <li><a href="#division">Niveau 2 — Réviser par la division</a></li>
     <li><a href="#reste">Niveau 3 — La division avec reste</a></li>
+    <li class="toc-bis"><a href="#dizaines">Niveau 4 — Les tables étendues aux dizaines</a></li>
     <li><a href="#profils">Multi-profils — plusieurs enfants par appareil</a></li>
     <li><a href="#suivi">Suivi à distance — le parent sur son propre appareil</a></li>
     <li><a href="#conjugaison">Conjugaison — une seconde matière</a></li>
@@ -1123,6 +1127,101 @@ interface Badge {
 
   <h3 id="reste-reserves"><span class="num">12.8</span>Réserve méthodologique honnête</h3>
   <p>La réserve du §11.7 s'applique, un cran plus loin. Au niveau 2, on généralisait la répétition espacée de la multiplication à la division ; ici, l'unité de maîtrise n'est même plus une association fixe question→réponse mais un <strong>micro-geste sur une zone</strong> (récupérer l'ancrage, compléter l'écart). Le pari : la zone est une association stable — « la zone de 7×6 » — et le geste s'automatise par la répétition comme un fait. Il est cohérent avec la littérature sur la médiation multiplicative et sur l'automatisation des stratégies de dérivation (§3.4bis), mais la répétition espacée n'a, à notre connaissance, jamais été testée spécifiquement sur ce format. Pari raisonné, assumé comme tel — à surveiller via le tableau de bord (temps de réponse, répartition des erreurs quotient/reste) si l'usage révélait un comportement différent des deux premiers niveaux.</p>
+</section>
+
+<section class="chapter" id="dizaines">
+  <h2><span class="num">12bis</span>Niveau 4 — Les tables étendues aux dizaines</h2>
+  <p>Au bout du niveau 3 (§12), un enfant connaît ses 36 tables, ses 64 divisions exactes et ses 64 zones de division avec reste : il n'a plus aucun fait nouveau en maths, et ses séances ne sont plus que de l'entretien. Le <strong>niveau 4</strong> prolonge le parcours sans changer de sujet : il reprend <strong>le même réseau multiplicatif, un ordre de grandeur plus haut</strong> — « 7 × 80 = 560 », « 560 ÷ 7 = 80 ». Aucun corpus neuf à mémoriser : la réponse est toujours un fait de table déjà su, compté en dizaines. La progression se lit ainsi : niveau 1 « je connais mes tables », niveau 2 « je les traverse dans l'autre sens », niveau 3 « je m'en sers quand ça ne tombe pas juste », niveau 4 « je m'en sers avec de grands nombres ». Dans l'app, l'enfant et le parent lisent « <strong>Grandes tables</strong> ».</p>
+  <blockquote class="note">
+    <p><strong>Statut.</strong> Comme les niveaux 2 et 3, le niveau 4 est invisible tant qu'il n'est pas débloqué. Numéroté 12bis pour rester à la suite des niveaux de maths sans décaler les chapitres 13 à 18, cités partout dans le code.</p>
+  </blockquote>
+
+  <h3 id="dizaines-pourquoi"><span class="num">12bis.1</span>Pourquoi ce niveau, et pourquoi à ce moment</h3>
+  <p class="source"><strong>Sources :</strong> Programmes de l'Éducation nationale (attendus de fin de CE2) ; Common Core (3.NBT.A.3, 4.NBT.B.5, 4.NBT.B.6) ; LeFevre &amp; Morris (1999)</p>
+  <p><strong>Côté programme.</strong> Les attendus de fin de CE2 déjà cités au §11.3 demandent, en calcul mental, que l'élève sache « multiplier un nombre par 10 ou par 100 » ; en calcul en ligne, ils donnent en exemple de réussite « 50 × 7 = 7 × 50 = 350 » et « 700 + 700 + 700 + 700 = 4 × 700 », et attendent que l'élève « multiplie un nombre à 1, 2, 3 ou 4 chiffres par un nombre à un chiffre ». Common Core formule le même palier mot pour mot : multiplier un nombre à un chiffre par un multiple de 10 de 10 à 90 (« 9 × 80, 5 × 60 ») par des stratégies de numération, au grade 3 (<a href="https://www.thecorestandards.org/Math/Content/3/NBT/">3.NBT.A.3</a>), avant la multiplication et la division de nombres à plusieurs chiffres par un nombre à un chiffre au grade 4 (<a href="https://www.thecorestandards.org/Math/Content/4/NBT/">4.NBT.B.5 et 4.NBT.B.6</a>).</p>
+  <p><strong>Ce que ça prépare.</strong> Les opérations posées. Dans 347 × 6, la ligne des dizaines <em>est</em> « 6 × 40 = 240 » ; dans 560 ÷ 7 posée, le premier geste est « dans 56 dizaines, combien de fois 7 ? ». Un enfant qui a automatisé ce passage aux dizaines aborde la technique opératoire avec son seul morceau de calcul déjà rapide, comme le niveau 3 lui avait donné l'encadrement (§12.1). Un enfant qui finit le niveau 3 est en CM1 ou y entre : le niveau arrive à l'heure.</p>
+  <p><strong>Côté cognition.</strong> Le mécanisme est celui des niveaux 2 et 3 : une <strong>récupération</strong> dans le réseau multiplicatif (7 × 8 = 56), suivie d'une transformation courte et toujours la même (56 dizaines = 560). C'est encore du <em>retrieval practice</em> sur les tables, par une quatrième porte.</p>
+  <p><strong>La piste écartée.</strong> Compléments à 100, doubles et moitiés : utiles en calcul mental, mais c'est un corpus neuf, sans lien avec les tables. Il n'aurait réutilisé ni le réseau acquis ni les grilles, et n'aurait rien préparé des opérations posées.</p>
+  <ul>
+    <li><a href="https://eduscol.education.gouv.fr/sites/default/files/document/06-maths-ce2-attendus-eduscol1114736pdf-74634.pdf">Mathématiques CE2 — Attendus de fin d'année (Éduscol)</a>, « Procédures de calcul mental » et « Calcul en ligne »</li>
+    <li><a href="https://www.thecorestandards.org/Math/Content/3/NBT/">Common Core — Grade 3, Number &amp; Operations in Base Ten (3.NBT)</a></li>
+    <li><a href="https://www.thecorestandards.org/Math/Content/4/NBT/">Common Core — Grade 4, Number &amp; Operations in Base Ten (4.NBT)</a></li>
+  </ul>
+
+  <h3 id="dizaines-inventaire"><span class="num">12bis.2</span>Inventaire : 64 cases, deux formes</h3>
+  <p>La case <code>(c, d)</code> — un chiffre c et un nombre de dizaines d, tous deux de 2 à 9 — porte le produit de c par d dizaines : la case (7, 8) est « 7 × 80 = 560 ».</p>
+  <ul>
+    <li><strong>64 cases</strong> (8 chiffres × 8 nombres de dizaines), <strong>non commutatives</strong> comme aux niveaux 2 et 3 : (7, 8) et (8, 7) ont le même produit, 560, mais pas la même division — 560 ÷ 7 = 80 d'un côté, 560 ÷ 8 = 70 de l'autre. Les coordonnées coïncident avec celles des grilles précédentes : (7, 8) était 56 ÷ 7 au niveau 2, la zone 56-62 ÷ 7 au niveau 3.</li>
+    <li><strong>La forme est tirée au sort à chaque révision</strong>, comme le reste au niveau 3 (§12.2) : une fois sur deux la <strong>multiplication</strong>, posée dans un ordre ou dans l'autre (« 7 × 80 » ou « 80 × 7 »), une fois sur deux la <strong>division</strong> (« 560 ÷ 7 », réponse 80). Les formes « a × b0 » et « a0 × b » demandées au départ sont donc toutes deux couvertes : « 70 × 8 » est la case (8, 7) posée dans l'autre ordre. L'<strong>écran d'introduction</strong> utilise toujours la multiplication dans l'ordre de la case (« 7 × 80 »), pour que l'audio pré-généré colle aux nombres affichés.</li>
+    <li><strong>Une case, pas deux faits.</strong> Poser la multiplication et la division comme deux faits séparés aurait donné 128 cases, deux images, et un niveau deux fois plus long pour un seul geste. La variabilité de la forme joue ici le rôle que jouait le reste au niveau 3 : elle empêche d'apprendre un énoncé par cœur et force le passage par les dizaines à chaque fois.</li>
+    <li><strong>Hors inventaire :</strong> la division par un multiple de dix (560 ÷ 80 = 7), qui prépare la division à diviseur à deux chiffres, plus tardive ; les centaines (7 × 800) ; le produit de deux multiples de dix (70 × 80). Les multiplications par 10 elles-mêmes (7 × 10, 56 × 10) restent une <strong>règle</strong> (§2.3) : c'est elle que l'astuce du niveau applique, elle n'est pas mémorisée.</li>
+  </ul>
+
+  <h3 id="dizaines-declenchement"><span class="num">12bis.3</span>Déclenchement</h3>
+  <p>Même logique que les niveaux 2 et 3 (§11.3, §12.3), translatée d'un niveau : le niveau 4 se débloque à l'obtention des <strong>8 badges « Division avec reste par N »</strong> (les 8 zones de chaque diviseur en boîte 4+). Critère fondé sur des badges, donc <strong>permanent</strong>. « Grand maître de la division » (boîte 5 sur les 64 zones) n'est pas exigé, pour la raison donnée au §11.3 : exiger la boîte 5 partout imposerait un long palier sans contenu nouveau, alors que le passage 4→5 se poursuit par l'entretien intégré, où ce badge devient un trophée décroché en route. Le déblocage est annoncé par une carte dédiée dans le récap (« Tu débloques les grandes tables ! »).</p>
+  <p><strong>Rythme d'introduction.</strong> Identique aux niveaux précédents : <strong>2 nouvelles cases par jour au plus</strong>, dans l'ordre canonique (doubles → ×5 → ×9 → carrés → dérivés, appliqué au couple chiffre/dizaines), seulement si au plus 3 cases déjà introduites sont en boîte 1 (plafond du §3.4bis, exception de phase finale comprise, soit les 12 dernières cases sur 64). <strong>Filet de sécurité per-case :</strong> la case (c, d) n'est introduite que si la zone parente du niveau 3, de mêmes coordonnées, est en boîte 4+ — le seuil même de l'ouverture du niveau, pour qu'un profil fraîchement débloqué ait toujours des cases à introduire (§11.3).</p>
+
+  <h3 id="dizaines-strategie"><span class="num">12bis.4</span>Stratégie « pense en dizaines »</h3>
+  <p class="source"><strong>Sources :</strong> formulation du « glisse-nombre » (§2.3) ; par analogie avec l'inversion, Robinson &amp; Dubé (2009)</p>
+  <p>Comme l'inversion (§11.4) et l'encadrement (§12.4), le geste est <strong>enseigné explicitement</strong> à l'introduction de chaque case :</p>
+  <blockquote class="note">
+    <p>« 80, c'est 8 dizaines. <strong>7 × 8 dizaines = 56 dizaines.</strong> 56 dizaines, c'est 560. Donc 7 × 80 = 560. »</p>
+  </blockquote>
+  <p>La forme division a la même astuce, lue dans l'autre sens : « 560, c'est 56 dizaines. <strong>56 dizaines ÷ 7 = 8 dizaines.</strong> 8 dizaines, c'est 80. »</p>
+  <p><strong>On ne dit jamais « ajoute un zéro ».</strong> La formule marche ici, mais elle est fausse dès les décimaux et elle masque ce qui se passe (§2.3). L'unité change, le fait de table reste : c'est ce que l'enfant retrouvera dans la multiplication posée, où chaque ligne se calcule dans son unité.</p>
+  <p><strong>Appui visuel : les barres de dix.</strong> La grille de points des niveaux précédents ne peut pas montrer 560 points. On garde sa forme et on change son unité : c rangées de d <strong>barres de dix</strong>, le matériel de numération de la classe. 7 × 80 se voit comme 7 rangées de 8 barres, soit 56 barres — 56 dizaines. C'est la grille de 7 × 8, que l'enfant connaît depuis le niveau 1, dont chaque point vaut dix.</p>
+  <p>L'astuce est affichée à l'introduction et, en cas d'erreur, pour les cases en boîte ≤ 2 ; les barres de dix accompagnent toujours la correction. Elle est énoncée à voix haute : une clé TTS par case à l'introduction, et en cas d'erreur une astuce générique par forme (la case, elle, est à l'écran).</p>
+
+  <h3 id="dizaines-saisie"><span class="num">12bis.5</span>Saisie : deux ou trois chiffres</h3>
+  <p>Une seule réponse, comme aux niveaux 1 et 2, mais plus longue : de 40 à 810 en multiplication (trois chiffres pour 58 cases sur 64), de 20 à 90 en division.</p>
+  <ul>
+    <li><strong>Clavier :</strong> le pavé accepte un troisième chiffre au niveau 4 (deux ailleurs, §3.3). Validation par OK, comme partout.</li>
+    <li><strong>Voix :</strong> le parseur des niveaux 1 à 3 s'arrête à 100, et c'est voulu : au-delà, tout ce qu'il lisait était un écho ou une phrase fusionnée. Le niveau 4 a le sien, qui ajoute les centaines dites en mots (« cinq cent soixante », « five hundred and sixty ») ou transcrites en chiffres (« 560 »), prend ce qui suit un marqueur d'égalité (« 7 fois 80 égale 560 ») et ignore l'écho de la question (« 7 fois 80 », « 560 divisé par 7 »). Sous 100, il rend la main au parseur commun.</li>
+  </ul>
+
+  <h3 id="dizaines-seance"><span class="num">12bis.6</span>La séance : entretien de trois niveaux</h3>
+  <p><strong>Une seule séance par jour, un seul bouton</strong> (§11.3) : la séance du jour devient les grandes tables, et les révisions dues des niveaux 1 à 3 y sont intégrées, priorisées ensemble, les plus fragiles d'abord.</p>
+  <p><strong>Le plafond de 6 ne suffit plus, par le calcul.</strong> Au niveau 3, 36 tables et 64 divisions revues tous les 21 jours donnaient (36 + 64) / 21 ≈ 5 révisions dues par jour, sous le plafond (§12.3). Avec les 64 zones du niveau 3 en plus, c'est (36 + 64 + 64) / 21 ≈ <strong>7,8 par jour</strong>, sans compter les faits retombés. À 6 par séance, l'intervalle réel de la boîte 5 passe de 21 à 27 jours au mieux, et la file d'attente ne se vide jamais. Relever le plafond n'est pas la réponse (§11.3 : au-delà du fragile, réviser plus est un risque net, et chaque place en plus est prise au niveau actif).</p>
+  <p><strong>Règle retenue : le plafond tient tant que le niveau actif remplit la séance, et cède jusqu'au plancher.</strong> Quand introductions, révisions du niveau 4 et 6 faits d'entretien font moins de 12 questions, les places manquantes vont aux faits d'entretien <em>dus</em> suivants, avant toute révision bonus. C'est le principe déjà posé au §11.6 : une révision due, qui fait avancer le calendrier, vaut mieux qu'un bonus qui n'y touche pas. Le niveau actif n'y perd rien, puisque ces places étaient vides.</p>
+  <p>Mesure (simulation sur les composeurs réels, 1 000 enfants par profil sur 400 jours depuis le déblocage, une séance par jour, niveaux 1 à 3 en boîte 4-5 au départ ; « moyen » = 80 % de réponses justes dont 40 % rapides, le profil habituel de ces specs ; « solide » = 95 % et 85 %, proche du profil réel qui a demandé ce niveau, mesuré à 98 % et 90 %) :</p>
+  <table>
+    <thead>
+      <tr><th>Apprenant</th><th>Entretien</th><th>64 cases introduites (jour médian)</th><th>Longueur moyenne, j 91-400</th><th>Part de bonus, j 91-400</th><th>Faits dus en attente (sur 164)</th><th>Sous la maîtrise (sur 164)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Moyen</td><td>Plafond 6 strict</td><td>53</td><td>15,0</td><td>0,1 %</td><td>137</td><td>6,4</td></tr>
+      <tr><td>Moyen</td><td><strong>Plafond 6, cède au plancher</strong></td><td>53</td><td>15,0</td><td>0 %</td><td>137</td><td>6,5</td></tr>
+      <tr><td>Intermédiaire (90 % / 60 %)</td><td>Plafond 6 strict</td><td>34</td><td>12,4</td><td>12,6 %</td><td>91</td><td>3,5</td></tr>
+      <tr><td>Intermédiaire</td><td><strong>Plafond 6, cède au plancher</strong></td><td>34</td><td>12,4</td><td>0 %</td><td>73</td><td>4,3</td></tr>
+      <tr><td>Solide</td><td>Plafond 6 strict</td><td>33</td><td>12,1</td><td>21 %</td><td>62</td><td>1,4</td></tr>
+      <tr><td>Solide</td><td><strong>Plafond 6, cède au plancher</strong></td><td>33</td><td>12,1</td><td>0,5 %</td><td>20</td><td>1,9</td></tr>
+    </tbody>
+  </table>
+  <p>Lecture : la règle ne change ni le rythme du niveau (33 à 53 jours pour introduire les 64 cases, le minimum étant 32) ni la longueur des séances (12 à 15 questions, jamais moins de 12). Elle remplace les révisions bonus par des révisions dues : chez l'apprenant solide, un cinquième de la séance était du remplissage pendant que 62 faits attendaient leur tour ; il en reste 20, et la séance compte en moyenne 8,5 faits d'entretien pour 3,6 du niveau 4. Le prix est celui qu'annonçait le §11.3 : un demi-fait de plus sous la maîtrise, parce que réviser un fait su l'expose à une erreur. Un plafond relevé à 8 a aussi été mesuré (200 enfants) : il prend deux questions par séance au niveau actif (7,0 au lieu de 9,0 chez l'apprenant moyen), laisse plus de faits sous la maîtrise (8,6 contre 6,5) et garde 7 à 9 % de bonus chez l'apprenant solide. Écarté.</p>
+  <p><strong>Ce que la simulation montre aussi, et qui n'est pas propre à ce niveau :</strong> chez l'apprenant moyen, les 6 places vont presque toutes aux quelques faits retombés, et les faits en boîte 5 attendent bien au-delà de 21 jours (137 faits dus en permanence). Le modèle est sévère (un taux d'erreur constant de 20 %, même sur un fait su depuis des mois), mais la limite est réelle : avec quatre niveaux, un enfant qui se trompe souvent revoit rarement ce qu'il sait. Les 64 cases en boîte 4+ en même temps ne sont atteintes, dans ce modèle, que par l'apprenant intermédiaire (jour médian 105) et le solide (jour 44 ; boîte 5 partout au jour 77).</p>
+  <p><strong>Plancher de longueur.</strong> Inchangé (~12 questions sur la séance entière, §11.3) : quand même l'entretien dû ne suffit pas, des révisions bonus complètent, cases du niveau 4 d'abord, puis niveaux précédents.</p>
+
+  <h3 id="dizaines-algo"><span class="num">12bis.7</span>Adaptations de l'algorithme</h3>
+  <ul>
+    <li><strong>Anti-interférence :</strong> les cases confusibles sont celles de <strong>même produit</strong> — (7, 8) et (8, 7), dont les divisions 560 ÷ 7 et 560 ÷ 8 se répondent l'une pour l'autre, comme 56 ÷ 7 et 56 ÷ 8 au niveau 2 — et celles de <strong>même chiffre</strong>. Elles ne sont jamais introduites le même jour ni posées côte à côte. Face aux niveaux précédents, une case n'est jamais voisine de la question qui repose sur le même fait de table : 7 × 8, 56 ÷ 7 ou la zone (7, 8) juste avant 7 × 80 souffleraient la réponse.</li>
+    <li><strong>Seuils de vitesse :</strong> <strong>7 s au clavier, 5 s en voix</strong>, pour les deux formes. Une seconde de plus qu'en division exacte (6 s / 4 s, §11.6) pour la transformation en dizaines et, au clavier, le troisième chiffre ; moins qu'au niveau 3 (8 s / 6 s), qui demandait deux saisies.</li>
+    <li><strong>Pas de seconde chance sur le signe :</strong> l'erreur de signe du niveau 2 (27 pour 9 ÷ 3, §11.6) n'a pas d'équivalent plausible ici — personne ne répond 3 920 à 560 ÷ 7.</li>
+    <li><strong>L'erreur attendue</strong> est l'oubli des dizaines (56 pour 7 × 80, 8 pour 560 ÷ 7) : elle est comptée comme une erreur ordinaire, et c'est précisément elle que l'astuce et les barres de dix corrigent.</li>
+  </ul>
+
+  <h3 id="dizaines-image"><span class="num">12bis.8</span>Image mystère, badges, espace parent</h3>
+  <p>Une <strong>quatrième image mystère</strong>, sur la même grille 8×8 : la case (c, d) de l'image porte la case (c, d) du niveau, en bijection, sans symétrie miroir. Son thème est tiré distinct de toutes les autres images du profil. Le sélecteur de « Mes images » gagne l'onglet « Grandes tables », ouvert par défaut quand le niveau est actif.</p>
+  <p><strong>Badges</strong>, masqués tant que le niveau n'est pas débloqué : <em>Première grande table maîtrisée</em> (🔟, première case en boîte 5), huit badges <em>Grande table de N</em> (médaillon « ×N0 », les 8 cases du chiffre N en boîte 4+) et <em>As des dizaines</em> (🚀, les 64 cases en boîte 5).</p>
+  <p><strong>Espace parent :</strong> le sélecteur de niveau de la page Maths gagne la position « Grandes tables » (grille Leitner aux colonnes titrées 20 à 90), la carte Maths de l'accueil passe à « En cours : les grandes tables », les cases ratées entrent dans la liste des faits à retravailler (« 7 × 80 = 560 », marqueur « ×10 ») avec l'astuce en idée pour la maison, et « Son parcours » (§5.2) compte les réponses du niveau avec les autres maths.</p>
+
+  <h3 id="dizaines-reserves"><span class="num">12bis.9</span>Réserve méthodologique honnête</h3>
+  <p>Les réserves des §11.7 et §12.8 s'appliquent, et quatre s'y ajoutent.</p>
+  <ul>
+    <li><strong>Ce n'est plus de la mémorisation.</strong> Une case du niveau 4 ne s'apprend pas : elle se calcule, à partir d'un fait su et d'une règle. La répétition espacée y sert à automatiser une procédure, pas à ancrer une association. Le pari est le même qu'au niveau 3 (§12.8), sans étude qui le teste sur ce format.</li>
+    <li><strong>Leitner par case est peut-être trop fin.</strong> Un enfant qui a compris le passage aux dizaines sur dix cases le sait sur les 64 : l'obstacle restant est le fait de table, déjà suivi au niveau 1. Suivre 64 cases une par une, deux nouvelles par jour, peut donc être plus lent que nécessaire. On garde ce format parce qu'il réutilise le moteur, l'image et les badges à l'identique, et parce que l'écran d'introduction ne coûte que quelques secondes ; un test de placement, comme en conjugaison (§15.7), serait la suite logique si l'usage montrait des introductions sans objet.</li>
+    <li><strong>Les seuils de vitesse ne sont pas mesurés.</strong> 7 s et 5 s prolongent ceux des niveaux précédents par raisonnement. Ils sont à revoir sur les temps réels des premières semaines, visibles dans « Son parcours ».</li>
+    <li><strong>La voix à trois chiffres n'a été vérifiée que sur des transcriptions écrites</strong> (tests), pas au micro : le clavier reste le mode par défaut.</li>
+  </ul>
 </section>
 
 <section class="chapter" id="profils">

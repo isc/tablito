@@ -2,6 +2,7 @@ import type { UserProfile, BoxLevel, Attempt, SessionResult, ConjWrittenAnswer }
 import { getFactKey } from './facts';
 import { getDivisionFactKey } from './divisionFacts';
 import { getRemainderFactKey } from './remainderFacts';
+import { getExtendedFactKey } from './extendedFacts';
 import { conjFactDef, requireConjFactDef, resolveConjQuestion } from './conjugationFacts';
 import { irrRecitation, irrVerbDef, requireIrrVerbDef } from './irregularVerbs';
 
@@ -12,6 +13,7 @@ export type HardFact =
   | { kind: 'mult'; key: string; box: BoxLevel; errorCount: number; a: number; b: number; product: number }
   | { kind: 'div'; key: string; box: BoxLevel; errorCount: number; dividend: number; divisor: number; quotient: number }
   | { kind: 'rem'; key: string; box: BoxLevel; errorCount: number; divisor: number; quotient: number }
+  | { kind: 'ext'; key: string; box: BoxLevel; errorCount: number; factor: number; tens: number }
   // Matière conjugaison : rien de numérique à afficher — le fait EST une forme
   // (« vous faites »), résolue ici une fois pour toutes plutôt que par l'UI.
   // `recentMistakes` : les dernières réponses fausses, la plus récente
@@ -49,7 +51,9 @@ function countErrorsFromLogs(sessions: SessionResult[]): Map<string, number> {
       if (q.a === undefined || q.b === undefined) continue;
       // Logs 'div'/'rem' : a = diviseur, b = quotient (dividende div = a × b).
       const key =
-        q.kind === 'rem'
+        q.kind === 'ext'
+          ? `ext:${getExtendedFactKey(q.a, q.b)}`
+          : q.kind === 'rem'
           ? `rem:${getRemainderFactKey(q.a, q.b)}`
           : q.kind === 'div'
             ? `div:${getDivisionFactKey(q.a * q.b, q.a)}`
@@ -221,6 +225,18 @@ export function getHardestFacts(
         errorCount: errorCount(`rem:${key}`, f.history),
         divisor: f.divisor,
         quotient: f.quotient,
+      });
+    }
+    for (const f of profile.extendedFacts ?? []) {
+      if (!f.introduced) continue;
+      const key = getExtendedFactKey(f.factor, f.tens);
+      facts.push({
+        kind: 'ext',
+        key,
+        box: f.box,
+        errorCount: errorCount(`ext:${key}`, f.history),
+        factor: f.factor,
+        tens: f.tens,
       });
     }
   }

@@ -23,6 +23,7 @@ interface ProgressScreenStrings {
   multiplications: string;
   divisions: string;
   remainders: string;
+  extended: string;
   // Matière conjugaison (spec Verbito §7.1). Comme les badges de la matière,
   // l'entrée `en` existe pour que la table reste totale — elle n'est jamais
   // rendue : l'onglet est masqué quand la langue d'interface est l'anglais.
@@ -43,6 +44,7 @@ interface ProgressScreenStrings {
   legendMult: string;
   legendDiv: string;
   legendRem: string;
+  legendExt: string;
   legendConj: string;
   legendConj2: string;
 }
@@ -54,6 +56,7 @@ const progressScreenFr: ProgressScreenStrings = {
   multiplications: 'Multiplications',
   divisions: 'Divisions',
   remainders: 'Avec reste',
+  extended: 'Grandes tables',
   conjugations: 'Conjugaison',
   conjugations2: 'Conjugaison 2',
   irregularVerbs: 'Verbes anglais',
@@ -74,6 +77,8 @@ const progressScreenFr: ProgressScreenStrings = {
     "Chaque division que tu connais mieux dévoile un peu plus de cette image. Et si un fait a besoin d'être revu, sa case se brouille à nouveau : l'image montre toujours où tu en es. Continue, et elle se complétera !",
   legendRem:
     "Chaque division avec reste que tu connais mieux dévoile un peu plus de cette image. Et si une case a besoin d'être revue, elle se brouille à nouveau : l'image montre toujours où tu en es. Continue, et elle se complétera !",
+  legendExt:
+    "Chaque case des grandes tables que tu connais mieux dévoile un peu plus de cette image. Et si une case a besoin d'être revue, elle se brouille à nouveau : l'image montre toujours où tu en es. Continue, et elle se complétera !",
   legendConj:
     "Une seule image pour les trois temps : chaque forme que tu connais mieux en dévoile un morceau. Et si un fait a besoin d'être revu, sa case se brouille à nouveau — pas d'échec, juste la brume qui revient. Continue, et elle se complétera !",
   legendConj2:
@@ -87,6 +92,7 @@ const progressScreenEn: ProgressScreenStrings = {
   multiplications: 'Multiplications',
   divisions: 'Divisions',
   remainders: 'Remainders',
+  extended: 'Big tables',
   conjugations: 'Conjugation',
   conjugations2: 'Conjugation 2',
   irregularVerbs: 'English verbs',
@@ -107,6 +113,8 @@ const progressScreenEn: ProgressScreenStrings = {
     'Every division you know better reveals a bit more of this picture. And if a fact needs reviewing, its square blurs again: the picture always shows where you are right now. Keep going, and it will be complete!',
   legendRem:
     'Every division with remainder you know better reveals a bit more of this picture. And if a square needs reviewing, it blurs again: the picture always shows where you are right now. Keep going, and it will be complete!',
+  legendExt:
+    'Every big tables square you know better reveals a bit more of this picture. And if a square needs reviewing, it blurs again: the picture always shows where you are right now. Keep going, and it will be complete!',
   legendConj:
     'One picture for all three tenses: every form you know better reveals a piece of it. And if a fact needs reviewing, its square blurs again. Keep going, and it will be complete!',
   legendConj2:
@@ -151,6 +159,7 @@ const badgesScreenFr: BadgesScreenStrings = {
     mult: progressScreenFr.multiplications,
     div: progressScreenFr.divisions,
     rem: progressScreenFr.remainders,
+    ext: progressScreenFr.extended,
   },
 };
 
@@ -169,6 +178,7 @@ const badgesScreenEn: BadgesScreenStrings = {
     mult: progressScreenEn.multiplications,
     div: progressScreenEn.divisions,
     rem: progressScreenEn.remainders,
+    ext: progressScreenEn.extended,
   },
 };
 
@@ -405,6 +415,8 @@ interface FactCellStrings {
   remLabel: (lo: number, hi: number, divisor: number) => string;
   // Titre de la modale détail d'une zone (niveau 3).
   remTitle: (lo: number, hi: number, divisor: number) => string;
+  // Niveau 4 : « 7 fois 80 = 560 ».
+  extLabel: (factor: number, tens: number) => string;
 }
 
 const factCellFr: FactCellStrings = {
@@ -412,6 +424,7 @@ const factCellFr: FactCellStrings = {
   divLabel: (dividend, divisor) => `${dividend} divisé par ${divisor}`,
   remLabel: (lo, hi, divisor) => `${lo} à ${hi} divisés par ${divisor}, avec reste`,
   remTitle: remainderZoneTitleStrings.fr,
+  extLabel: (factor, tens) => `${factor} fois ${tens * 10} = ${factor * tens * 10}`,
 };
 
 const factCellEn: FactCellStrings = {
@@ -419,6 +432,7 @@ const factCellEn: FactCellStrings = {
   divLabel: (dividend, divisor) => `${dividend} divided by ${divisor}`,
   remLabel: (lo, hi, divisor) => `${lo} to ${hi} divided by ${divisor}, with remainder`,
   remTitle: remainderZoneTitleStrings.en,
+  extLabel: (factor, tens) => `${factor} times ${tens * 10} = ${factor * tens * 10}`,
 };
 
 export const factCellStrings = { fr: factCellFr, en: factCellEn };

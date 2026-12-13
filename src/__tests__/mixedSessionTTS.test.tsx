@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import SessionScreen from '../screens/SessionScreen';
 import type { SessionItem } from '../types';
+import { extendedAnswer } from '../types';
 import { typeAnswer } from './helpers/dom';
 import { divItem as div, multItem as mult } from './helpers/mathItems';
 import { patchBufferSource } from './helpers/audio';
@@ -60,7 +61,7 @@ describe('Séance mixte — lecture audio des questions', () => {
     for (const q of questions) {
       await wait(10);
       const answer =
-        q.kind === 'div' ? q.fact.quotient : q.kind === 'mult' ? q.fact.product : q.fact.quotient;
+        q.kind === 'mult' ? q.fact.product : q.kind === 'ext' ? extendedAnswer(q) : q.fact.quotient;
       typeAnswer(answer);
       dismissFeedback();
     }

@@ -43,6 +43,9 @@ export interface BadgeI18n {
   remPremiereMaitrise: BadgeText;
   remTable: (n: number) => BadgeText;
   remGenie: BadgeText;
+  extPremiereMaitrise: BadgeText;
+  extTable: (n: number) => BadgeText;
+  extGenie: BadgeText;
   // Matière conjugaison (spec Verbito §7.2) : un badge par temps (3), un par
   // verbe irrégulier (7). La matière est fr-only — l'entrée `en` existe pour
   // que la table reste totale, elle n'est jamais affichée (les badges de
@@ -146,6 +149,21 @@ const fr: BadgeI18n = {
     name: 'Grand maître de la division',
     description: 'Toutes les divisions avec reste en boîte 5',
     conditionText: 'Place toutes les divisions avec reste dans la boîte 5 (le top niveau !).',
+  },
+  extPremiereMaitrise: {
+    name: 'Première grande table maîtrisée',
+    description: 'Une case des grandes tables au top niveau',
+    conditionText: 'Place ta toute première case des grandes tables en boîte 5.',
+  },
+  extTable: (n) => ({
+    name: `Grande table de ${n}`,
+    description: `Maîtriser ${n} × 20, ${n} × 30… jusqu'à ${n} × 90`,
+    conditionText: `Place toutes les cases de ${n} fois des dizaines dans la boîte 4 ou 5.`,
+  }),
+  extGenie: {
+    name: 'As des dizaines',
+    description: 'Toutes les grandes tables en boîte 5',
+    conditionText: 'Place toutes les cases des grandes tables dans la boîte 5 (le top niveau !).',
   },
   conjTense: (tense) => {
     const le = tenseFr(tense);
@@ -268,6 +286,21 @@ const en: BadgeI18n = {
     name: 'Grand master of division',
     description: 'Every division with remainder in box 5',
     conditionText: 'Move every division with remainder to box 5 (the top level!).',
+  },
+  extPremiereMaitrise: {
+    name: 'First big table mastered',
+    description: 'A big tables square at the top level',
+    conditionText: 'Move your very first big tables square to box 5.',
+  },
+  extTable: (n) => ({
+    name: `Big ${n} times table`,
+    description: `Master ${n} × 20, ${n} × 30… up to ${n} × 90`,
+    conditionText: `Move every square of ${n} times tens to box 4 or 5.`,
+  }),
+  extGenie: {
+    name: 'Ace of tens',
+    description: 'Every big table in box 5',
+    conditionText: 'Move every big tables square to box 5 (the top level!).',
   },
   conjTense: (tense) => ({
     name: `The ${TENSE_NAMES.en[tense]} tense, done!`,

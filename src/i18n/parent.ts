@@ -74,6 +74,7 @@ interface ParentDashboardStrings {
   currentMult: string;
   currentDiv: string;
   currentRem: string;
+  currentExt: string;
   // Page Maths : sélecteur des niveaux débloqués (jamais un niveau verrouillé,
   // specs §11.3).
   level: string;
@@ -86,6 +87,13 @@ interface ParentDashboardStrings {
   divisionsMastered: string;
   multiplicationsMastered: string;
   remaindersMastered: string;
+  // Niveau 4 (specs §12bis) : nom du niveau, compteur, opération, fait.
+  extended: string;
+  extendedMastered: string;
+  opExtended: string;
+  factExtended: string;
+  extSymbol: string;
+  formatExtFact: (factor: number, tens: number) => string;
   conjugationsMastered: string;
   irregularMastered: string;
   // Barre de maîtrise de l'accueil, en quatre paliers (cf. masteryBuckets).
@@ -282,6 +290,7 @@ const parentDashboardFr: ParentDashboardStrings = {
   currentMult: 'En cours\u00a0: les multiplications',
   currentDiv: 'En cours\u00a0: les divisions',
   currentRem: 'En cours\u00a0: la division avec reste',
+  currentExt: 'En cours\u00a0: les grandes tables (7 × 80)',
   level: 'Niveau',
   multiplications: 'Multiplications',
   divisions: 'Divisions',
@@ -290,6 +299,12 @@ const parentDashboardFr: ParentDashboardStrings = {
   divisionsMastered: 'Divisions maîtrisées',
   multiplicationsMastered: 'Multiplications maîtrisées',
   remaindersMastered: 'Divisions avec reste maîtrisées',
+  extended: 'Grandes tables',
+  extendedMastered: 'Grandes tables maîtrisées',
+  opExtended: 'grande table',
+  factExtended: 'Grande table',
+  extSymbol: '×10',
+  formatExtFact: (factor, tens) => `${factor} × ${tens * 10} = ${factor * tens * 10}`,
   conjugationsMastered: 'Formes verbales maîtrisées',
   irregularMastered: 'Verbes maîtrisés',
   masteryBarLabel: (mastered, total) => `${mastered} maîtrisées sur ${total}`,
@@ -507,6 +522,7 @@ const parentDashboardEn: ParentDashboardStrings = {
   currentMult: 'Working on: multiplication',
   currentDiv: 'Working on: division',
   currentRem: 'Working on: division with remainders',
+  currentExt: 'Working on: the big tables (7 × 80)',
   level: 'Level',
   multiplications: 'Multiplication',
   divisions: 'Division',
@@ -515,6 +531,12 @@ const parentDashboardEn: ParentDashboardStrings = {
   divisionsMastered: 'Division facts mastered',
   multiplicationsMastered: 'Multiplication facts mastered',
   remaindersMastered: 'Remainder facts mastered',
+  extended: 'Big tables',
+  extendedMastered: 'Big tables facts mastered',
+  opExtended: 'big-tables',
+  factExtended: 'Big tables fact',
+  extSymbol: '×10',
+  formatExtFact: (factor, tens) => `${factor} × ${tens * 10} = ${factor * tens * 10}`,
   conjugationsMastered: 'Verb forms mastered',
   irregularMastered: 'Verbs mastered',
   masteryBarLabel: (mastered, total) => `${mastered} of ${total} mastered`,
@@ -700,6 +722,7 @@ export const kindNames = (t: ParentDashboardStrings): Record<FactKind, string> =
   mult: t.multiplications,
   div: t.divisions,
   rem: t.remaindersLong,
+  ext: t.extended,
   conj: t.conjugations,
   irr: t.irregularVerbs,
 });

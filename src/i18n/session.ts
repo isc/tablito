@@ -21,6 +21,8 @@ interface SessionStrings {
   shareInto: (dividend: number, divisor: number) => string;
   // Niveau 3 : « Dans <dividend>, combien de fois <divisor> ? … »
   remIntro: (dividend: number, divisor: number) => string;
+  // Niveau 4 : « 7 rangées de 8 barres de dix : 56 dizaines. »
+  extIntro: (factor: number, tens: number) => string;
   // Libellés des deux étapes de saisie (specs §12.5).
   howManyTimes: string;
   whatRemains: string;
@@ -51,6 +53,8 @@ const sessionFr: SessionStrings = {
     `On partage ${dividend} en ${divisor} lots égaux — combien dans chaque\u00a0?`,
   remIntro: (dividend, divisor) =>
     `Dans ${dividend}, combien de fois ${divisor} ? Les points qui ne remplissent pas une rangée, c'est le reste.`,
+  extIntro: (factor, tens) =>
+    `${factor} rangées de ${tens} barres de dix\u00a0: ça fait ${factor * tens} dizaines.`,
   howManyTimes: 'Combien de fois ?',
   whatRemains: 'Il reste combien ?',
   remainderWord: 'reste',
@@ -77,6 +81,7 @@ const sessionEn: SessionStrings = {
     `We share ${dividend} into ${divisor} equal groups — how many in each?`,
   remIntro: (dividend, divisor) =>
     `How many times does ${divisor} fit into ${dividend}? The dots that don't fill a row are the remainder.`,
+  extIntro: (factor, tens) => `${factor} rows of ${tens} ten-rods: that makes ${factor * tens} tens.`,
   howManyTimes: 'How many times?',
   whatRemains: "What's left over?",
   remainderWord: 'r',
@@ -114,6 +119,8 @@ interface FeedbackOverlayStrings {
   // Niveau 3, bon quotient mais mauvais reste : seul l'écart est ré-expliqué,
   // « 7 × 6 = 42 : il manque 3 pour arriver à 45 ».
   remGap: (divisor: number, quotient: number, remainder: number) => string;
+  // Niveau 4, eyebrow des barres de dix : « 7 × 8 dizaines = 56 dizaines ».
+  extEyebrow: (factor: number, tens: number) => string;
 }
 
 const feedbackFr: FeedbackOverlayStrings = {
@@ -140,6 +147,7 @@ const feedbackFr: FeedbackOverlayStrings = {
       ? `${divisor} × ${quotient} = ${product} : ça tombe juste, il ne reste rien.`
       : `${divisor} × ${quotient} = ${product} : il manque ${remainder} pour arriver à ${product + remainder}.`;
   },
+  extEyebrow: (factor, tens) => `${factor} × ${tens} dizaines = ${factor * tens} dizaines`,
 };
 
 const feedbackEn: FeedbackOverlayStrings = {
@@ -165,6 +173,7 @@ const feedbackEn: FeedbackOverlayStrings = {
       ? `${divisor} × ${quotient} = ${product}: it goes in exactly, nothing is left.`
       : `${divisor} × ${quotient} = ${product}: ${remainder} more to get to ${product + remainder}.`;
   },
+  extEyebrow: (factor, tens) => `${factor} × ${tens} tens = ${factor * tens} tens`,
 };
 
 export const feedbackOverlayStrings = { fr: feedbackFr, en: feedbackEn };

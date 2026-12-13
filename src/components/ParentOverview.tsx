@@ -132,6 +132,7 @@ export default function ParentOverview({ profile, onOpenPage, editable = false }
     mult: t.currentMult,
     div: t.currentDiv,
     rem: t.currentRem,
+    ext: t.currentExt,
   };
 
   // Les matières que l'accueil lit : une matière masquée ne compte nulle part.

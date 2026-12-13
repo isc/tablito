@@ -262,6 +262,8 @@ export function factsOf(
       return profile.divisionFacts ?? [];
     case 'rem':
       return profile.remainderFacts ?? [];
+    case 'ext':
+      return profile.extendedFacts ?? [];
     case 'conj':
       return profile.conjFacts ?? [];
     case 'irr':

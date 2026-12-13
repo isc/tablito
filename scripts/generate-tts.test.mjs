@@ -121,6 +121,28 @@ describe('entrées TTS de la conjugaison', () => {
   });
 });
 
+describe('entrées TTS du niveau 4', () => {
+  it('couvre, en français et en anglais, toutes les clés que l’écran demande', () => {
+    // Dérivées comme SessionScreen les dérive : énoncés des trois formes,
+    // introduction de la case, astuce générique de chaque forme.
+    const asked = ['strategy-ext-mult', 'strategy-ext-div'];
+    for (let factor = 2; factor <= 9; factor++) {
+      for (let tens = 2; tens <= 9; tens++) {
+        const big = tens * 10;
+        asked.push(`q-${factor}-${big}`, `q-${big}-${factor}`, `qd-${factor * big}-${factor}`);
+        asked.push(`introx-${factor}-${big}`);
+      }
+    }
+    for (const entries of [fr, en]) {
+      const keys = new Set(entries.map((e) => e.key));
+      expect(asked.filter((k) => !keys.has(k))).toEqual([]);
+    }
+    expect(frByKey.get('q-7-80')).toBe('7 fois 80');
+    expect(frByKey.get('qd-560-7')).toBe('560 divisé par 7');
+    expect(frByKey.get('introx-7-80')).toContain('7 fois 8 dizaines, égale 56 dizaines');
+  });
+});
+
 describe('entrées TTS, toutes matières', () => {
   it('ne contient pas deux textes pour une même clé', () => {
     // Un doublon est silencieux : le script génère le premier, saute le second

@@ -1,5 +1,5 @@
 import type { SessionItem } from '../types';
-import { remainderDividend } from '../types';
+import { remainderDividend, extendedProduct } from '../types';
 
 // Dérivation d'affichage d'une question, partagée par SessionScreen (énoncé)
 // et FeedbackOverlay (rappel de la question dans le feedback) : un seul
@@ -15,6 +15,13 @@ export interface ItemDisplay {
 export function itemDisplay(item: SessionItem): ItemDisplay {
   if (item.kind === 'rem') {
     return { left: remainderDividend(item), op: '÷', right: item.fact.divisor };
+  }
+  if (item.kind === 'ext') {
+    const { factor, tens } = item.fact;
+    if (item.form === 'div') return { left: extendedProduct(item.fact), op: '÷', right: factor };
+    return item.swapped
+      ? { left: tens * 10, op: '×', right: factor }
+      : { left: factor, op: '×', right: tens * 10 };
   }
   if (item.kind === 'div') {
     return { left: item.fact.dividend, op: '÷', right: item.fact.divisor };

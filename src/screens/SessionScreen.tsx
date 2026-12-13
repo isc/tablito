@@ -28,12 +28,16 @@ import StrategyHint from '../components/StrategyHint';
 import StrategyHintShell from '../components/StrategyHintShell';
 import DivisionStrategyHint from '../components/DivisionStrategyHint';
 import RemainderStrategyHint from '../components/RemainderStrategyHint';
+import ExtendedStrategyHint from '../components/ExtendedStrategyHint';
+import TensGrid from '../components/TensGrid';
 import Modal from '../components/Modal';
 import { CloseCross } from '../components/BackChevron';
 import {
   FAST_THRESHOLD_MS,
   DIVISION_FAST_THRESHOLD_MS,
   REMAINDER_FAST_THRESHOLD_MS,
+  EXTENDED_FAST_THRESHOLD_MS,
+  extendedAnswer,
   conjFastThresholdMs,
   isWordItem,
   typedFastThresholdMs,
@@ -75,6 +79,9 @@ import { TENSE_NAMES } from '../i18n/tense';
 import { getStrategy, hasStrategy } from '../lib/strategies';
 import { getDivisionStrategy } from '../lib/divisionStrategies';
 import { getRemainderStrategy } from '../lib/remainderStrategies';
+import { getExtendedStrategy } from '../lib/extendedStrategies';
+import { getExtendedFactKey } from '../lib/extendedFacts';
+import { parseSpokenLargeNumber } from '../lib/parseSpokenLargeNumber';
 import { getDivisionFactKey } from '../lib/divisionFacts';
 import { getRemainderFactKey } from '../lib/remainderFacts';
 import { parseSpokenRemainder } from '../lib/parseSpokenRemainder';
@@ -200,6 +207,17 @@ function view(item: SessionItem) {
       token: `r-${display.left}-${display.right}`,
     };
   }
+  if (item.kind === 'ext') {
+    // Mêmes préfixes que les niveaux 1 et 2 : « q-7-80 », « qd-560-7 ».
+    const prefix = item.form === 'div' ? 'd' : '';
+    return {
+      ...display,
+      answer: extendedAnswer(item),
+      fastMs: EXTENDED_FAST_THRESHOLD_MS,
+      qKey: `q${prefix}-${display.left}-${display.right}`,
+      token: `x${prefix}-${display.left}-${display.right}`,
+    };
+  }
   if (item.kind === 'div') {
     return {
       ...display,
@@ -221,6 +239,7 @@ function view(item: SessionItem) {
 function itemKey(item: AnySessionItem): string {
   if (isWordItem(item)) return item.fact.key;
   if (item.kind === 'rem') return getRemainderFactKey(item.fact.divisor, item.fact.quotient);
+  if (item.kind === 'ext') return getExtendedFactKey(item.fact.factor, item.fact.tens);
   if (item.kind === 'div') return getDivisionFactKey(item.fact.dividend, item.fact.divisor);
   return getFactKey(item.fact.a, item.fact.b);
 }
@@ -254,6 +273,7 @@ function introKey(item: AnySessionItem): string {
   // correction où l'audio donne les formes.
   if (item.kind === 'irr') return irrRecitationTtsKey(item.fact.key);
   if (item.kind === 'rem') return `intror-${item.fact.divisor}-${item.fact.quotient}`;
+  if (item.kind === 'ext') return `introx-${item.fact.factor}-${item.fact.tens * 10}`;
   if (item.kind === 'div') return `introd-${item.fact.dividend}-${item.fact.divisor}`;
   return `intro-${item.fact.a}-${item.fact.b}`;
 }
@@ -404,6 +424,7 @@ export default function SessionScreen({
         keys.add('rem-gap');
       }
       if (item.kind === 'div') keys.add('div-sign-slip');
+      if (item.kind === 'ext') keys.add(`strategy-ext-${item.form}`);
     }
     preload([...keys]);
     // Une seule fois à l'ouverture : les retrys réutilisent des clés déjà en cache.
@@ -595,6 +616,9 @@ export default function SessionScreen({
           // Le dividende varie à chaque présentation : phrases génériques
           // fixes, qui visent l'étape ratée (specs §12.5).
           speak(isRemainderStep ? 'rem-gap' : 'strategy-rem');
+        } else if (currentItem.kind === 'ext') {
+          // Astuce générique par forme : la case, elle, est déjà à l'écran.
+          speak(`strategy-ext-${currentItem.form}`);
         } else if (currentItem.kind === 'div') {
           speak(`strategyd-${currentItem.fact.dividend}-${currentItem.fact.divisor}`);
         } else if (hasStrategy(currentItem.fact.a, currentItem.fact.b)) {
@@ -814,7 +838,7 @@ export default function SessionScreen({
 
     // Division et niveau 3 : intro en une étape (« pense à la multiplication » /
     // « cherche le multiple juste en dessous »).
-    if (currentItem.kind === 'div' || currentItem.kind === 'rem') {
+    if (currentItem.kind !== 'mult') {
       finish();
       return;
     }
@@ -1034,6 +1058,27 @@ export default function SessionScreen({
         </div>
       )}
 
+      {/* Introduction — niveau 4 (« pense en dizaines ») : le fait de table,
+          chaque point devenu une barre de dix (specs §12bis.4). */}
+      {showIntro && currentItem.kind === 'ext' && v && (
+        <div className="session-intro">
+          <div className="session-intro-title">{t.new}</div>
+          <div className="session-intro-formula">
+            {v.left}
+            <span className="session-intro-operator">{v.op}</span>
+            {v.right}
+          </div>
+          <TensGrid rows={currentItem.fact.factor} tens={currentItem.fact.tens} animated />
+          <div className="session-intro-explanation">
+            {t.extIntro(currentItem.fact.factor, currentItem.fact.tens)}
+          </div>
+          <ExtendedStrategyHint strategy={getExtendedStrategy(currentItem)} variant="intro" />
+          <button className="btn btn--ink session-intro-btn" onClick={handleIntroNext}>
+            {t.gotIt}
+          </button>
+        </div>
+      )}
+
       {/* Introduction — division (« pense à la multiplication ») */}
       {showIntro && currentItem.kind === 'div' && v && (
         <div className="session-intro">
@@ -1242,7 +1287,13 @@ export default function SessionScreen({
                     ? currentItem.remainder
                     : v.answer
                 }
-                parseNumber={currentItem.kind === 'rem' && remQuotient !== null ? parseSpokenRemainder : undefined}
+                parseNumber={
+                  currentItem.kind === 'ext'
+                    ? parseSpokenLargeNumber
+                    : currentItem.kind === 'rem' && remQuotient !== null
+                      ? parseSpokenRemainder
+                      : undefined
+                }
                 pair={
                   currentItem.kind === 'rem' && remQuotient === null
                     ? {
@@ -1260,6 +1311,7 @@ export default function SessionScreen({
                   key={inputStep}
                   onSubmit={handleAnswer}
                   disabled={inputDisabled}
+                  maxDigits={currentItem.kind === 'ext' ? 3 : undefined}
                 />
                 {STT_SUPPORTED && (
                   <button

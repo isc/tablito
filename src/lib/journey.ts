@@ -15,7 +15,7 @@
 import type { Attempt, FactKind, JourneyEntry, SessionResult, UserProfile } from '../types';
 import { factsOf } from './leitner';
 
-const KINDS: readonly FactKind[] = ['mult', 'div', 'rem', 'conj', 'irr'];
+const KINDS: readonly FactKind[] = ['mult', 'div', 'rem', 'ext', 'conj', 'irr'];
 
 /** Un mois ne devient un point de courbe qu'à partir de ce nombre de réponses :
  *  sur une poignée de questions, la réussite fait le yo-yo. */

@@ -4,10 +4,14 @@ import FeedbackStar from './FeedbackStar';
 import StrategyHint from './StrategyHint';
 import DivisionStrategyHint from './DivisionStrategyHint';
 import RemainderStrategyHint from './RemainderStrategyHint';
+import ExtendedStrategyHint from './ExtendedStrategyHint';
+import TensGrid from './TensGrid';
 import { getStrategy } from '../lib/strategies';
 import { getDivisionStrategy } from '../lib/divisionStrategies';
 import { getRemainderStrategy } from '../lib/remainderStrategies';
+import { getExtendedStrategy } from '../lib/extendedStrategies';
 import type { SessionItem } from '../types';
+import { extendedAnswer } from '../types';
 import { pickRandom } from '../lib/utils';
 import { itemDisplay } from '../lib/sessionItemView';
 import { useFeedbackOverlayStrings } from '../i18n/session';
@@ -67,7 +71,7 @@ export default function FeedbackOverlay({
     ? t.remAnswer(item.fact.quotient, item.remainder)
     : item.kind === 'div'
       ? String(item.fact.quotient)
-      : String(item.fact.product);
+      : String(item.kind === 'ext' ? extendedAnswer(item) : item.fact.product);
 
   if (correct) {
     return (
@@ -92,6 +96,8 @@ export default function FeedbackOverlay({
   if (!remainderMissed && item.fact.box <= 2) {
     if (item.kind === 'rem') {
       strategyHint = <RemainderStrategyHint strategy={getRemainderStrategy(item)} variant="feedback" />;
+    } else if (item.kind === 'ext') {
+      strategyHint = <ExtendedStrategyHint strategy={getExtendedStrategy(item)} variant="feedback" />;
     } else if (item.kind === 'div') {
       strategyHint = <DivisionStrategyHint strategy={getDivisionStrategy(item.fact)} variant="feedback" />;
     } else {
@@ -107,13 +113,31 @@ export default function FeedbackOverlay({
       ? t.remAnswer(submittedValue, submittedRemainder)
       : String(submittedValue);
 
-  const gridA = item.kind === 'mult' ? item.displayA : isRem ? item.fact.quotient : item.fact.divisor;
-  const gridB = item.kind === 'mult' ? item.displayB : isRem ? item.fact.divisor : item.fact.quotient;
-  const gridEyebrow = isRem
-    ? t.remEyebrow(item.fact.divisor, item.fact.quotient, item.remainder)
-    : item.kind === 'div'
-      ? `${item.fact.divisor} × ${item.fact.quotient} = ${item.fact.dividend}`
-      : `${item.displayA} × ${item.displayB} = ${t.rowsOf(item.displayA, item.displayB)}`;
+  // Appui visuel : la grille de points du fait de table, ou, au niveau 4, ses
+  // barres de dix (specs §12bis.4).
+  let gridEyebrow: string;
+  let grid;
+  if (item.kind === 'ext') {
+    gridEyebrow = t.extEyebrow(item.fact.factor, item.fact.tens);
+    grid = <TensGrid rows={item.fact.factor} tens={item.fact.tens} />;
+  } else {
+    const gridA = item.kind === 'mult' ? item.displayA : isRem ? item.fact.quotient : item.fact.divisor;
+    const gridB = item.kind === 'mult' ? item.displayB : isRem ? item.fact.divisor : item.fact.quotient;
+    gridEyebrow = isRem
+      ? t.remEyebrow(item.fact.divisor, item.fact.quotient, item.remainder)
+      : item.kind === 'div'
+        ? `${item.fact.divisor} × ${item.fact.quotient} = ${item.fact.dividend}`
+        : `${item.displayA} × ${item.displayB} = ${t.rowsOf(item.displayA, item.displayB)}`;
+    grid = (
+      <DotGrid
+        a={gridA}
+        b={gridB}
+        remainderDots={isRem ? item.remainder : 0}
+        animated={isRem && !remainderMissed}
+        bare
+      />
+    );
+  }
 
   return (
     <div className="feedback-overlay incorrect">
@@ -131,13 +155,7 @@ export default function FeedbackOverlay({
         {strategyHint}
         <div className="feedback-dotgrid">
           <div className="feedback-dotgrid-eyebrow">{gridEyebrow}</div>
-          <DotGrid
-            a={gridA}
-            b={gridB}
-            remainderDots={isRem ? item.remainder : 0}
-            animated={isRem && !remainderMissed}
-            bare
-          />
+          {grid}
         </div>
         <button type="button" className="feedback-ok-btn" onClick={onDismiss}>
           {t.gotIt}

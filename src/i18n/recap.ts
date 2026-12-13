@@ -13,6 +13,14 @@ interface Strings {
   milestoneRemUnlockSubtitle: string;
   milestoneRemTitle: string;
   milestoneRemSubtitle: string;
+  // Niveau 4 : carte de déblocage (fin du niveau 3) et jalon de complétion.
+  milestoneExtUnlockTitle: string;
+  milestoneExtUnlockSubtitle: string;
+  milestoneExtTitle: string;
+  milestoneExtSubtitle: string;
+  tableCompleteExtTitle: (tables: number[]) => string;
+  tableCompleteExtSubtitle: string;
+  extended: string;
   tableCompleteDivTitle: (tables: number[]) => string;
   tableCompleteMultTitle: (tables: number[]) => string;
   tableCompleteRemTitle: (tables: number[]) => string;
@@ -54,6 +62,16 @@ const fr: Strings = {
   milestoneRemTitle: 'Tu maîtrises la division avec reste !',
   milestoneRemSubtitle:
     "Tu as révélé toute l'image des divisions avec reste — les 64 cases sont en boîte 5. Le sommet de la division. Bravo !",
+  milestoneExtUnlockTitle: 'Tu débloques les grandes tables\u00a0!',
+  milestoneExtUnlockSubtitle:
+    "Tu sais diviser, même quand ça ne tombe pas juste\u00a0! Prochain défi\u00a0: tes tables avec des dizaines (comme 7 × 80 = 560). Une nouvelle image mystère t'attend.",
+  milestoneExtTitle: 'Tu maîtrises les grandes tables\u00a0!',
+  milestoneExtSubtitle:
+    "Tu as révélé toute l'image des grandes tables — les 64 cases sont en boîte 5. Tu es prêt pour les opérations posées. Bravo\u00a0!",
+  tableCompleteExtTitle: (tables) =>
+    `Tu as maîtrisé les grandes tables de ${formatList(tables, 'fr')}\u00a0!`,
+  tableCompleteExtSubtitle: 'Toutes ces cases sont en boîte 5.',
+  extended: 'grandes tables',
   tableCompleteDivTitle: (tables) =>
     `Tu as maîtrisé les divisions par ${formatList(tables, 'fr')} !`,
   tableCompleteMultTitle: (tables) =>
@@ -89,6 +107,15 @@ const fr: Strings = {
 const en: Strings = {
   title: 'Session complete!',
   message: (name) => `Well done ${name}, great work.`,
+  milestoneExtUnlockTitle: "You've unlocked the big tables!",
+  milestoneExtUnlockSubtitle:
+    "You can divide, even when it doesn't come out even! Next challenge: your tables with tens (like 7 × 80 = 560). A new mystery picture is waiting for you.",
+  milestoneExtTitle: "You've mastered the big tables!",
+  milestoneExtSubtitle:
+    "You've revealed the whole big tables picture — all 64 squares are in box 5. You're ready for written multiplication and long division. Well done!",
+  tableCompleteExtTitle: (tables) => `You've mastered the big ${formatList(tables, 'en')} times tables!`,
+  tableCompleteExtSubtitle: 'All of these squares are in box 5.',
+  extended: 'big tables',
   milestoneDivTitle: "You've mastered every division!",
   milestoneMultTitle: "You've unlocked division!",
   milestoneDivSubtitle:

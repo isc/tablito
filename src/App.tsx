@@ -6,6 +6,7 @@ import type {
   ConjFact,
   ConjSessionItem,
   ConjWrittenAnswer,
+  ExtendedFact,
   FactKind,
   IrrFact,
   IrrSessionItem,
@@ -42,6 +43,9 @@ import {
   getCompletedTables,
   getCompletedDivisionTables,
   getCompletedRemainderTables,
+  getCompletedExtendedTables,
+  isExtendedUnlocked,
+  type MathLevel,
   isRule11Unlocked,
   isDivisionUnlocked,
   isRemainderUnlocked,
@@ -71,6 +75,7 @@ import { LAST_SESSION_DATE_FIELD, subjectOf } from './lib/hardestFacts';
 import { journeyEntryOf, unionJourney } from './lib/journey';
 import { getDivisionFactKey } from './lib/divisionFacts';
 import { getRemainderFactKey } from './lib/remainderFacts';
+import { getExtendedFactKey } from './lib/extendedFacts';
 import { seedFromPlacement } from './lib/placement';
 import type { PlacementResult } from './lib/placement';
 import { todayISO } from './lib/utils';
@@ -307,6 +312,7 @@ export default function App({
   const [divisionJustUnlocked, setDivisionJustUnlocked] = useState(false);
   // Idem pour le niveau 3 : 8e badge « Divisions par N » (specs §12.3).
   const [remainderJustUnlocked, setRemainderJustUnlocked] = useState(false);
+  const [extendedJustUnlocked, setExtendedJustUnlocked] = useState(false);
   const [freezeJustUsed, setFreezeJustUsed] = useState(false);
   const [freezeJustEarned, setFreezeJustEarned] = useState(false);
   // Tracked in state so a date rollover (app left open past minuit) re-déclenche
@@ -327,6 +333,7 @@ export default function App({
   const tablesCompletedBeforeSession = useRef<Set<number>>(new Set());
   const divisionTablesCompletedBeforeSession = useRef<Set<number>>(new Set());
   const remainderTablesCompletedBeforeSession = useRef<Set<number>>(new Set());
+  const extendedTablesCompletedBeforeSession = useRef<Set<number>>(new Set());
 
   // Skip the initial save-to-localStorage on mount
   const isInitialLoad = useRef(true);
@@ -635,7 +642,7 @@ export default function App({
   );
   // Niveau de la séance du jour — composeDailySession branche lui-même sur le
   // niveau actif, on n'a besoin du mode que pour le récap et l'image cible.
-  const sessionMode: 'mult' | 'div' | 'rem' = profile ? activeLevel(profile) : 'mult';
+  const sessionMode: MathLevel = profile ? activeLevel(profile) : 'mult';
   // Les séances du jour ne se composent que sur l'accueil, seul écran à les
   // lire (état des tuiles, séance que lance chacune) : en séance, où chaque
   // réponse change `profile`, ce serait du travail jeté.
@@ -718,6 +725,9 @@ export default function App({
     );
     remainderTablesCompletedBeforeSession.current = getCompletedRemainderTables(
       profile.remainderFacts ?? [],
+    );
+    extendedTablesCompletedBeforeSession.current = getCompletedExtendedTables(
+      profile.extendedFacts ?? [],
     );
     setSessionItems(pendingItems);
     setScreen('session');
@@ -884,6 +894,13 @@ export default function App({
     [],
   );
 
+  // Couple de nombres qui identifie le fait dans le log (cf. SessionQuestionLog).
+  const mathLogOperands = (item: SessionItem): Pick<SessionQuestionLog, 'a' | 'b' | 'form'> => {
+    if (item.kind === 'mult') return { a: item.fact.a, b: item.fact.b };
+    if (item.kind === 'ext') return { a: item.fact.factor, b: item.fact.tens, form: item.form };
+    return { a: item.fact.divisor, b: item.fact.quotient };
+  };
+
   // Réponse individuelle — un seul handler pour les deux types de question
   // (multiplication / division). Préambule commun (log + série de bonnes
   // réponses) ; la mise à jour Leitner branche sur le type (facts vs
@@ -898,8 +915,7 @@ export default function App({
 
       sessionQuestionLogs.current.push({
         kind: item.kind,
-        a: item.kind === 'mult' ? item.fact.a : item.fact.divisor,
-        b: item.kind === 'mult' ? item.fact.b : item.fact.quotient,
+        ...mathLogOperands(item),
         correct,
         responseTimeMs: timeMs,
         answeredWith: answered,
@@ -936,6 +952,22 @@ export default function App({
             remainderFacts: prev.remainderFacts.map((f) =>
               f.divisor === divisor && f.quotient === quotient ? updated : f,
             ),
+          };
+        }
+
+        if (item.kind === 'ext') {
+          if (!prev.extendedFacts) return prev;
+          const { factor, tens } = item.fact;
+          const isSame = (f: ExtendedFact) => f.factor === factor && f.tens === tens;
+          const current = prev.extendedFacts.find(isSame) ?? item.fact;
+          const updated = processAnswer(current, correct, timeMs, today, inputMode, fastMs, {
+            answeredWith: answered,
+          });
+          markIntroduced(updated, today);
+          trackPromotion(getExtendedFactKey(factor, tens), current.box, updated.box);
+          return {
+            ...prev,
+            extendedFacts: prev.extendedFacts.map((f) => (isSame(f) ? updated : f)),
           };
         }
 
@@ -1221,7 +1253,11 @@ export default function App({
       // le badge de temps ou de verbe, pas une ligne de table.
       const completedNow = isOtherSubject
         ? []
-        : mode === 'rem'
+        : mode === 'ext'
+          ? [...getCompletedExtendedTables(updatedProfile.extendedFacts ?? [])].filter(
+              (t) => !extendedTablesCompletedBeforeSession.current.has(t),
+            )
+          : mode === 'rem'
           ? [...getCompletedRemainderTables(updatedProfile.remainderFacts ?? [])].filter(
               (t) => !remainderTablesCompletedBeforeSession.current.has(t),
             )
@@ -1240,6 +1276,8 @@ export default function App({
         !isOtherSubject && !divisionUnlocked && isDivisionUnlocked(updatedProfile);
       const remainderUnlockedNow =
         !isOtherSubject && !remainderUnlocked && isRemainderUnlocked(updatedProfile);
+      const extendedUnlockedNow =
+        !isOtherSubject && mode !== 'ext' && isExtendedUnlocked(updatedProfile);
 
       setProfile(updatedProfile);
       setSessionResult(result);
@@ -1247,6 +1285,7 @@ export default function App({
       setNewlyCompletedTables(completedNow);
       setDivisionJustUnlocked(divisionUnlockedNow);
       setRemainderJustUnlocked(remainderUnlockedNow);
+      setExtendedJustUnlocked(extendedUnlockedNow);
       setFreezeJustUsed(streakUpdate.freezeJustUsed);
       setFreezeJustEarned(streakUpdate.freezeJustEarned);
       setRecapMode(mode);
@@ -1281,6 +1320,7 @@ export default function App({
     setNewlyCompletedTables([]);
     setDivisionJustUnlocked(false);
     setRemainderJustUnlocked(false);
+    setExtendedJustUnlocked(false);
     setFreezeJustUsed(false);
     setFreezeJustEarned(false);
     setRecapMode('mult');
@@ -1487,6 +1527,7 @@ export default function App({
           newlyCompletedTables={newlyCompletedTables}
           divisionJustUnlocked={divisionJustUnlocked}
           remainderJustUnlocked={remainderJustUnlocked}
+          extendedJustUnlocked={extendedJustUnlocked}
           currentStreak={profile.currentStreak}
           freezeJustUsed={freezeJustUsed}
           freezeJustEarned={freezeJustEarned}

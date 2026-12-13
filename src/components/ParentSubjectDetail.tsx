@@ -31,6 +31,7 @@ import { useParentDashboardStrings } from '../i18n/parent';
 import ProgressGrid from './ProgressGrid';
 import DivisionProgressGrid from './DivisionProgressGrid';
 import RemainderProgressGrid from './RemainderProgressGrid';
+import ExtendedProgressGrid from './ExtendedProgressGrid';
 import ConjProgressGrid from './ConjProgressGrid';
 import IrrProgressGrid from './IrrProgressGrid';
 import IrrClassVerbs from './IrrClassVerbs';
@@ -174,11 +175,13 @@ function ParentSubjectDetail({ profile, subject, onUpdateProfile }: ParentSubjec
     mult: t.multiplications,
     div: t.divisions,
     rem: t.remainders,
+    ext: t.extended,
   };
   const kindText: Record<FactKind, { mastered: string; op: string }> = {
     mult: { mastered: t.multiplicationsMastered, op: t.opMultiplication },
     div: { mastered: t.divisionsMastered, op: t.opDivision },
     rem: { mastered: t.remaindersMastered, op: t.opRemainder },
+    ext: { mastered: t.extendedMastered, op: t.opExtended },
     conj: { mastered: t.conjugationsMastered, op: t.opConjugation },
     irr: { mastered: t.irregularMastered, op: t.opIrregular },
   };
@@ -192,6 +195,8 @@ function ParentSubjectDetail({ profile, subject, onUpdateProfile }: ParentSubjec
         return <DivisionProgressGrid facts={profile.divisionFacts ?? []} />;
       case 'rem':
         return <RemainderProgressGrid facts={profile.remainderFacts ?? []} />;
+      case 'ext':
+        return <ExtendedProgressGrid facts={profile.extendedFacts ?? []} />;
       case 'conj':
         return (
           <>

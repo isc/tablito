@@ -9,6 +9,12 @@ import type { ChangelogEntry } from '../lib/changelog';
 
 const fr: ChangelogEntry[] = [
   {
+    date: '2026-12-13',
+    items: [
+      "Maths, niveau 4\u00a0: les grandes tables. Un enfant qui avait fini la division avec reste n'avait plus rien de nouveau à apprendre en maths\u00a0; il retrouve maintenant ses tables avec des dizaines — «\u00a07 × 80 = 560\u00a0», «\u00a0560 ÷ 7 = 80\u00a0» — ce dont il aura besoin pour poser une multiplication ou une division. L'astuce est toujours la même\u00a0: penser en dizaines (7 × 8 dizaines = 56 dizaines). Le niveau s'ouvre de lui-même une fois les huit badges «\u00a0Division avec reste par N\u00a0» obtenus, avec deux nouvelles cases par jour, une quatrième image mystère et ses badges. Les trois niveaux précédents restent entretenus dans la même séance.",
+    ],
+  },
+  {
     date: '2026-11-29',
     items: [
       "Espace parent → Son parcours\u00a0: les progrès de votre enfant depuis ses débuts, mois par mois et matière par matière. La part de bonnes réponses et le temps d'une bonne réponse, d'où il est parti à où il en est («\u00a077\u00a0% → 90\u00a0%\u00a0»), en courbes et en chiffres. Tablito garde désormais le bilan de chaque séance, sans limite\u00a0; les mois d'avant cette mise à jour sont reconstitués à partir de ce que l'appareil avait encore.",
@@ -311,6 +317,12 @@ const fr: ChangelogEntry[] = [
 ];
 
 const en: ChangelogEntry[] = [
+  {
+    date: '2026-12-13',
+    items: [
+      "Maths, level 4: the big tables. A child who had finished division with remainders had nothing new left to learn in maths; they now meet their tables again with tens — “7 × 80 = 560”, “560 ÷ 7 = 80” — which is what written multiplication and long division rely on. The trick is always the same: think in tens (7 × 8 tens = 56 tens). The level opens by itself once the eight “Remainders when dividing by N” badges are earned, with two new squares a day, a fourth mystery picture and its own badges. The three earlier levels keep being maintained in the same session.",
+    ],
+  },
   {
     date: '2026-11-29',
     items: [

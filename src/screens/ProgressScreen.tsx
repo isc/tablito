@@ -3,10 +3,17 @@ import type { FactKind, UserProfile } from '../types';
 import MysteryImage from '../components/MysteryImage';
 import DivisionMysteryImage from '../components/DivisionMysteryImage';
 import RemainderMysteryImage from '../components/RemainderMysteryImage';
+import ExtendedMysteryImage from '../components/ExtendedMysteryImage';
 import ConjMysteryImage from '../components/ConjMysteryImage';
 import IrrMysteryImage from '../components/IrrMysteryImage';
 import BackChevron from '../components/BackChevron';
-import { isConjVisible, isDivisionUnlocked, isIrrVisible, isRemainderUnlocked } from '../lib/badges';
+import {
+  isConjVisible,
+  isDivisionUnlocked,
+  isExtendedUnlocked,
+  isIrrVisible,
+  isRemainderUnlocked,
+} from '../lib/badges';
 import { isConjLevel2Unlocked } from '../lib/conjugationComposer';
 import { conjFactsOfLevel } from '../lib/conjugationFacts';
 import { useLang } from '../i18n/lang';
@@ -40,10 +47,12 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
   const { lang } = useLang();
   const divUnlocked = isDivisionUnlocked(profile);
   const remUnlocked = isRemainderUnlocked(profile);
+  const extUnlocked = isExtendedUnlocked(profile);
   const conjVisible = isConjVisible(profile, lang);
   const irrVisible = isIrrVisible(profile, lang);
   const conj2Visible = conjVisible && isConjLevel2Unlocked(profile.badges);
   const [view, setView] = useState<ProgressView>(() => {
+    if (initialView === 'ext' && !extUnlocked) return 'mult';
     if (initialView === 'rem' && !remUnlocked) return 'mult';
     if (initialView === 'div' && !divUnlocked) return 'mult';
     if (initialView === 'conj' && !conjVisible) return 'mult';
@@ -94,6 +103,18 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
         />
       ),
     }),
+    ext: () => ({
+      facts: profile.extendedFacts ?? [],
+      discovered: t.discoveredMult,
+      mastered: t.masteredMult,
+      legend: t.legendExt,
+      image: (
+        <ExtendedMysteryImage
+          facts={profile.extendedFacts ?? []}
+          theme={profile.extendedMysteryTheme ?? profile.mysteryTheme}
+        />
+      ),
+    }),
     conj: () => ({
       facts: conjFactsOfLevel(conjFacts, 1),
       discovered: t.discoveredConj,
@@ -141,7 +162,8 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
     (view === 'conj2' && !conj2Visible) ||
     (view === 'irr' && !irrVisible) ||
     (view === 'div' && !divUnlocked) ||
-    (view === 'rem' && !remUnlocked)
+    (view === 'rem' && !remUnlocked) ||
+    (view === 'ext' && !extUnlocked)
       ? views.mult()
       : views[view]();
 
@@ -157,6 +179,7 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
           { key: 'mult' as const, label: t.multiplications },
           { key: 'div' as const, label: t.divisions },
           ...(remUnlocked ? [{ key: 'rem' as const, label: t.remainders }] : []),
+          ...(extUnlocked ? [{ key: 'ext' as const, label: t.extended }] : []),
         ]
       : conjVisible || irrVisible
         ? [{ key: 'mult' as const, label: t.multiplications }]

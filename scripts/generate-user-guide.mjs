@@ -76,6 +76,7 @@ const TEXT = {
     consistency: 'Régularité', // src/i18n/badges.ts (badge streak)
     divisions: 'Divisions',
     remainders: 'Avec reste', // src/i18n/progress.ts (onglet niveau 3)
+    extended: 'Grandes tables', // src/i18n/progress.ts (onglet niveau 4)
     profilesPage: 'Profils et sauvegarde', // src/i18n/parent.ts (profilesTitle)
   },
   en: {
@@ -87,6 +88,7 @@ const TEXT = {
     consistency: 'Consistency',
     divisions: 'Divisions',
     remainders: 'Remainders',
+    extended: 'Big tables',
     profilesPage: 'Profiles and backup',
   },
 };
@@ -334,6 +336,47 @@ function buildUnlockedRemainderProfile() {
   }
   profile.remainderFacts = remainderFacts;
   profile.remainderMysteryTheme = 'village'; // pas de spoiler, comme les deux autres
+  return profile;
+}
+
+// Profil « niveau 4 débloqué » : les trois niveaux précédents en boîte 5 (non
+// dus), badges « Division avec reste par N » posés, et quelques cases du
+// niveau 4 déjà dévoilées pour l'image — aucune en boîte 1, pour que
+// l'introduction de la capture ait bien lieu.
+function buildUnlockedExtendedProfile() {
+  const profile = buildUnlockedRemainderProfile();
+  const future = '2026-05-03';
+  for (const f of profile.remainderFacts) {
+    f.introduced = true;
+    f.box = 5;
+    f.lastSeen = SEED_YESTERDAY;
+    f.nextDue = future;
+    f.history = [{ date: SEED_YESTERDAY, correct: true, responseTimeMs: 4200, answeredWith: f.quotient }];
+  }
+  for (let n = 2; n <= 9; n++) {
+    profile.badges.push({ id: `rem-table-${n}`, earnedDate: SEED_YESTERDAY, icon: `÷${n}ʳ` });
+  }
+  const extendedFacts = [];
+  for (let factor = 2; factor <= 9; factor++) {
+    for (let tens = 2; tens <= 9; tens++) {
+      const seed = seededBox(tens + 2, factor);
+      const introduced = seed.introduced;
+      const box = introduced ? Math.max(seed.box, 2) : seed.box;
+      extendedFacts.push({
+        factor,
+        tens,
+        box,
+        introduced,
+        lastSeen: introduced ? SEED_YESTERDAY : '',
+        nextDue: introduced ? future : '',
+        history: introduced
+          ? [{ date: SEED_YESTERDAY, correct: true, responseTimeMs: 3500, answeredWith: factor * tens * 10 }]
+          : [],
+      });
+    }
+  }
+  profile.extendedFacts = extendedFacts;
+  profile.extendedMysteryTheme = 'village';
   return profile;
 }
 
@@ -1068,6 +1111,34 @@ async function captureRemainderScreens(page) {
   await shot(page, '22-remainder-question');
 }
 
+async function captureExtendedScreens(page) {
+  await seedProfile(page, buildUnlockedExtendedProfile());
+  await gotoHome(page);
+  await page.waitForSelector('.home-screen');
+
+  // Image mystère du niveau 4 : « Mes images » → onglet « Grandes tables ».
+  await page.click(`.home-nav-btn:has-text("${tx('myPictures')}")`);
+  await page.waitForSelector('.progress-screen');
+  await page.click(`.progress-tab:has-text("${tx('extended')}")`);
+  await shot(page, '29-extended-progress');
+  await page.click('.progress-back-btn');
+  await page.waitForSelector('.home-screen');
+
+  // Séance : introduction d'une case (barres de dix + astuce), puis la question.
+  await startSession(page);
+  await page.waitForSelector('.session-screen');
+  if (await page.locator('.session-intro').count()) {
+    await page.waitForSelector('.tens-grid');
+    await sleep(1200);
+    await shot(page, '27-extended-intro');
+    await clickAllIntroSteps(page);
+  } else {
+    log('WARN: no extended intro step — 27-extended-intro will be missing');
+  }
+  await page.waitForSelector('.session-question-text');
+  await shot(page, '28-extended-question');
+}
+
 async function captureMultiProfileScreens(page) {
   // Deux enfants sur l'appareil : Léa (le profil du reste du guide) + Max
   // (prénom choisi pour tomber sur une couleur d'avatar différente de Léa —
@@ -1291,6 +1362,23 @@ const SECTIONS_FR = [
       { file: '22-remainder-question', caption: 'La réponse en deux temps : le quotient validé s\'installe dans la formule, puis « Il reste combien ? ».' },
       { file: '23-remainder-progress', caption: 'Une troisième image mystère, dédiée à la division avec reste.' },
       { file: '13c-parent-dashboard-remainder', caption: 'La page Maths de l\'espace parent s\'ouvre sur le niveau en cours : « Avec reste » rejoint le sélecteur de niveau (maîtrise et grille Leitner).' },
+    ],
+  },
+  {
+    id: 'extended',
+    title: 'Niveau 4 — les grandes tables',
+    body: `
+      <p>Une fois la division avec reste maîtrisée, les mêmes tables avec des dizaines : « 7 × 80 = 560 », « 560 ÷ 7 = 80 ». C'est ce que demandent la multiplication et la division posées.</p>
+      <ul class="guide-list">
+        <li><strong>L'astuce</strong> : penser en dizaines. 80, c'est 8 dizaines ; 7 × 8 dizaines = 56 dizaines, soit 560.</li>
+        <li><strong>Deux formes</strong> : chaque case revient tantôt en multiplication (7 × 80 ou 80 × 7), tantôt en division (560 ÷ 7).</li>
+        <li><strong>Une quatrième image mystère</strong>. Tables, divisions et divisions avec reste continuent d'être entretenues dans la même séance.</li>
+      </ul>
+    `,
+    shots: [
+      { file: '27-extended-intro', caption: 'Introduction d\'une case : la grille de la table, où chaque point est devenu une barre de dix.' },
+      { file: '28-extended-question', caption: 'La question, au pavé numérique : la réponse peut avoir trois chiffres.' },
+      { file: '29-extended-progress', caption: 'Une quatrième image mystère, dédiée aux grandes tables.' },
     ],
   },
   {
@@ -1605,6 +1693,23 @@ const SECTIONS_EN = [
       { file: '22-remainder-question', caption: 'Answering in two steps: the validated quotient settles into the formula, then "What\'s left over?".' },
       { file: '23-remainder-progress', caption: 'A third mystery picture, dedicated to division with remainders.' },
       { file: '13c-parent-dashboard-remainder', caption: 'The parent area\'s Math page opens on the current level: "Remainders" joins the level selector (mastery and Leitner grid).' },
+    ],
+  },
+  {
+    id: 'extended',
+    title: 'Level 4 — the big tables',
+    body: `
+      <p>Once division with remainders is mastered, the same tables with tens: “7 × 80 = 560”, “560 ÷ 7 = 80”. It is what written multiplication and long division rely on.</p>
+      <ul class="guide-list">
+        <li><strong>The trick</strong>: think in tens. 80 is 8 tens; 7 × 8 tens = 56 tens, which is 560.</li>
+        <li><strong>Two forms</strong>: each square comes back sometimes as a multiplication (7 × 80 or 80 × 7), sometimes as a division (560 ÷ 7).</li>
+        <li><strong>A fourth mystery picture</strong>. Tables, divisions and divisions with remainders keep being maintained in the same session.</li>
+      </ul>
+    `,
+    shots: [
+      { file: '27-extended-intro', caption: 'Introducing a square: the table\'s grid, where each dot has become a ten-rod.' },
+      { file: '28-extended-question', caption: 'The question, on the number pad: the answer can have three digits.' },
+      { file: '29-extended-progress', caption: 'A fourth mystery picture, dedicated to the big tables.' },
     ],
   },
   {
@@ -2135,6 +2240,7 @@ async function generateForLang(browser, lang) {
   await captureRecap(page);
   await captureDivisionScreens(page);
   await captureRemainderScreens(page);
+  await captureExtendedScreens(page);
   await captureMultiProfileScreens(page);
   // Matière fr-only : invisible en anglais, rien à capturer.
   if (lang === 'fr') await captureConjScreens(page);
