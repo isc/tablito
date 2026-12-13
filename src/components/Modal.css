@@ -22,7 +22,10 @@
   padding: 24px 22px 18px;
   width: 100%;
   max-width: 420px;
-  max-height: calc(100vh - 40px);
+  /* 100 % de l'intérieur du fond fixe (inset: 0, padding de 20 px) : la
+     fenêtre visible moins 40 px, sans unité de viewport (cf. #root dans
+     index.css). */
+  max-height: 100%;
   overflow-y: auto;
   box-shadow: 0 12px 40px rgba(20, 18, 14, 0.18);
   animation: modal-pop 0.18s ease;

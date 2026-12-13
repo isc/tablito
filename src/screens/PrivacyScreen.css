@@ -1,6 +1,5 @@
 .privacy-screen {
-  min-height: 100vh;
-  min-height: 100dvh;
+  flex: 1;
   background: var(--cream);
   padding: 1rem 1.25rem 3rem;
   position: relative;

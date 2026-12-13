@@ -36,6 +36,14 @@ App d'apprentissage des tables de multiplication (PWA, sans backend).
   dev et le build, `scripts/css-order.mjs` ; la cascade en dépend à
   spécificité égale. Le split source = convention d'auteur, le browser
   voit toujours 1 fichier.
+- **Hauteur d'écran** : jamais `100vh`, `100dvh`, `svh` ni `lvh` pour la
+  hauteur d'une page ou d'un conteneur plein écran, ni dans un calcul qui en
+  dépend : dans la PWA installée sur Android, Chrome y compte la barre d'état
+  (et `svh` y vaut `dvh`), la page dépassait de ~60 px et défilait. La hauteur
+  vient des pourcentages (`html`, `body` à `100%`, `#root` en
+  `min-height: 100%`, écrans en `flex: 1`, body défile pour un écran long ;
+  une modale se borne à son fond `position: fixed; inset: 0`), cf. `#root`
+  dans `src/index.css`.
 - **Fontes self-hostées** dans `public/fonts/` (régénérées par
   `npm run vendor:fonts` depuis Google Fonts, subset latin).
   Précachées par le SW → 0 réseau dès la 2e visite, identité visuelle
