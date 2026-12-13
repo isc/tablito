@@ -12,7 +12,7 @@ import { normalizeSpokenText } from './spokenNumber';
 interface LargeGrammar {
   hundred: RegExp;
   // Seul devant « cent » : « cent vingt » ; « a hundred and twenty ».
-  bareHundred: RegExp;
+  bareHundred?: RegExp;
   // Ce qui suit le dernier marqueur d'égalité est la réponse.
   equality: RegExp;
   // Un opérateur sans égalité : l'écho de la question, pas une réponse.
@@ -23,7 +23,6 @@ interface LargeGrammar {
 const GRAMMAR: Record<Lang, LargeGrammar> = {
   fr: {
     hundred: /^cents?$/,
-    bareHundred: /^$/,
     equality: /(?:^|\s)(?:egale?s?|egalent|font|fait|donne|vaut|c est)(?=\s|$)/g,
     operator: /(?:^|\s)(?:fois|x|divise|divises|sur)(?=\s|$)/,
     filler: /^(?:et|euh)$/,
@@ -56,7 +55,7 @@ export function parseSpokenLargeNumber(input: string, lang: Lang): number | null
   if (at >= 0) {
     const head = tokens[at - 1];
     let hundreds: number | null = 1;
-    if (head !== undefined && !g.bareHundred.test(head)) hundreds = parseSpokenAnswer(head, lang);
+    if (head !== undefined && !g.bareHundred?.test(head)) hundreds = parseSpokenAnswer(head, lang);
     const tail = tokens.slice(at + 1).join(' ');
     const rest = tail ? parseSpokenAnswer(tail, lang) : 0;
     if (hundreds === null || hundreds < 1 || hundreds > 9) return null;

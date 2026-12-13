@@ -81,8 +81,7 @@ const NUM_REM_TABLE_BADGES = 8;
  * que hasAllTableBadges pour le déblocage du niveau 2.
  */
 export function hasAllDivisionTableBadges(profile: UserProfile): boolean {
-  const badges = profile.badges.filter((b) => b.id.startsWith(BADGE_IDS.DIV_TABLE_PREFIX));
-  return badges.length === NUM_DIV_TABLE_BADGES;
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.DIV_TABLE_PREFIX, NUM_DIV_TABLE_BADGES);
 }
 
 /**
@@ -103,19 +102,16 @@ export function factsForExtendedTable(facts: ExtendedFact[], factor: number): Ex
   return facts.filter((f) => f.factor === factor);
 }
 
-const NUM_EXT_TABLE_BADGES = 8;
-
 /**
  * Vrai quand le niveau 4 (tables étendues) est débloqué : les 8 badges
  * « Division avec reste par N », même logique translatée d'un niveau (specs
  * §12bis.3). « Grand maître de la division » (boîte 5 partout) n'est pas exigé.
  */
 export function isExtendedUnlocked(profile: UserProfile): boolean {
-  return (
-    profile.badges.filter((b) => b.id.startsWith(BADGE_IDS.REM_TABLE_PREFIX)).length ===
-    NUM_REM_TABLE_BADGES
-  );
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.REM_TABLE_PREFIX, NUM_REM_TABLE_BADGES);
 }
+
+const NUM_EXT_TABLE_BADGES = 8;
 
 // === Matière conjugaison (spec Verbito §7.2, §9) ==========================
 //
@@ -214,48 +210,36 @@ export function factsForTable(facts: MultiFact[], table: number): MultiFact[] {
 const NUM_TABLE_BADGES = 8;
 
 export function getCompletedTables(facts: MultiFact[]): Set<number> {
-  const completed = new Set<number>();
-  for (let t = 2; t <= 9; t++) {
-    const tf = factsForTable(facts, t);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(t);
-    }
-  }
-  return completed;
+  return completedTables(facts, factsForTable);
 }
 
 // Pendant division de getCompletedTables : une « table » de division regroupe
 // les faits d'un même diviseur (÷2, …, ÷9), complète quand tous sont en boîte 5.
 // Alimente la célébration « Tu as maîtrisé les divisions par N ! » du récap.
 export function getCompletedDivisionTables(facts: DivisionFact[]): Set<number> {
-  const completed = new Set<number>();
-  for (let n = 2; n <= 9; n++) {
-    const tf = factsForDivisionTable(facts, n);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(n);
-    }
-  }
-  return completed;
+  return completedTables(facts, factsForDivisionTable);
 }
 
 // Pendant niveau 3 : les zones d'un même diviseur, complètes quand toutes en
 // boîte 5. Alimente la célébration du récap en mode 'rem'.
 export function getCompletedRemainderTables(facts: RemainderFact[]): Set<number> {
-  const completed = new Set<number>();
-  for (let n = 2; n <= 9; n++) {
-    const tf = factsForRemainderTable(facts, n);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(n);
-    }
-  }
-  return completed;
+  return completedTables(facts, factsForRemainderTable);
 }
 
 // Pendant niveau 4 : les cases d'un même chiffre, complètes en boîte 5.
 export function getCompletedExtendedTables(facts: ExtendedFact[]): Set<number> {
+  return completedTables(facts, factsForExtendedTable);
+}
+
+// Tables (2 à 9) dont tous les faits sont en boîte 5, selon le regroupement
+// du niveau.
+function completedTables<F extends { box: number }>(
+  facts: F[],
+  tableOf: (facts: F[], n: number) => F[],
+): Set<number> {
   const completed = new Set<number>();
   for (let n = 2; n <= 9; n++) {
-    const tf = factsForExtendedTable(facts, n);
+    const tf = tableOf(facts, n);
     if (tf.length > 0 && tf.every((f) => f.box >= 5)) completed.add(n);
   }
   return completed;
@@ -270,8 +254,13 @@ export function getCompletedExtendedTables(facts: ExtendedFact[]): Set<number> {
  * Sert à la fois au déblocage de la règle bonus ×11 et du niveau 2 division.
  */
 export function hasAllTableBadges(profile: UserProfile): boolean {
-  const tableBadges = profile.badges.filter((b) => b.id.startsWith(BADGE_IDS.TABLE_PREFIX));
-  return tableBadges.length === NUM_TABLE_BADGES;
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.TABLE_PREFIX, NUM_TABLE_BADGES);
+}
+
+// Les badges « par table » d'un niveau (préfixe commun) sont-ils tous là ?
+// Fonction déclarée (hissée) : les trois déblocages de niveau s'en servent.
+function hasAllBadgesWithPrefix(profile: UserProfile, prefix: string, count: number): boolean {
+  return profile.badges.filter((b) => b.id.startsWith(prefix)).length === count;
 }
 
 export function isRule11Unlocked(profile: UserProfile): boolean {
@@ -907,7 +896,8 @@ export function checkBadges(
     if (extFacts.some((f) => f.box === 5)) earn(BADGE_IDS.EXT_PREMIERE_MAITRISE);
     if (extFacts.every((f) => f.box === 5)) earn(BADGE_IDS.EXT_GENIE);
     for (let n = 2; n <= 9; n++) {
-      if (factsForExtendedTable(extFacts, n).every((f) => f.box >= 4)) {
+      const tableFacts = factsForExtendedTable(extFacts, n);
+      if (tableFacts.length > 0 && tableFacts.every((f) => f.box >= 4)) {
         earn(`${BADGE_IDS.EXT_TABLE_PREFIX}${n}`);
       }
     }

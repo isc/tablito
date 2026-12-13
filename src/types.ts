@@ -597,6 +597,8 @@ export interface SessionQuestionLog {
   remainder?: number;
   answeredRemainder?: number | null;
   // Niveau 4 uniquement : forme posée (a = chiffre, b = dizaines de la case).
+  // Aucun écran ne la lit : elle sert à voir, dans un profil joint à un avis,
+  // si c'est la multiplication ou la division d'une case qui coince.
   form?: ExtendedForm;
   isBonusReview: boolean;
   inputMode: 'keypad' | 'voice';

@@ -261,6 +261,13 @@ interface AppProps {
   recapRequested?: boolean;
 }
 
+// Couple de nombres qui identifie le fait dans le log (cf. SessionQuestionLog).
+function mathLogOperands(item: SessionItem): Pick<SessionQuestionLog, 'a' | 'b' | 'form'> {
+  if (item.kind === 'mult') return { a: item.fact.a, b: item.fact.b };
+  if (item.kind === 'ext') return { a: item.fact.factor, b: item.fact.tens, form: item.form };
+  return { a: item.fact.divisor, b: item.fact.quotient };
+}
+
 export default function App({
   transferResult = null,
   watchPairing = null,
@@ -894,13 +901,6 @@ export default function App({
     [],
   );
 
-  // Couple de nombres qui identifie le fait dans le log (cf. SessionQuestionLog).
-  const mathLogOperands = (item: SessionItem): Pick<SessionQuestionLog, 'a' | 'b' | 'form'> => {
-    if (item.kind === 'mult') return { a: item.fact.a, b: item.fact.b };
-    if (item.kind === 'ext') return { a: item.fact.factor, b: item.fact.tens, form: item.form };
-    return { a: item.fact.divisor, b: item.fact.quotient };
-  };
-
   // Réponse individuelle — un seul handler pour les deux types de question
   // (multiplication / division). Préambule commun (log + série de bonnes
   // réponses) ; la mise à jour Leitner branche sur le type (facts vs
@@ -1248,30 +1248,34 @@ export default function App({
 
       // Tables fraîchement complétées (tous faits en boîte 5) de l'opération de
       // la séance : tables × en mode mult, « divisions par N » en mode div,
-      // zones par diviseur en mode rem.
+      // zones par diviseur en mode rem, cases par chiffre en mode ext.
       // Pas de « table complétée » en conjugaison : l'unité de célébration y est
       // le badge de temps ou de verbe, pas une ligne de table.
+      const fresh = (now: Set<number>, before: { current: Set<number> }) =>
+        [...now].filter((t) => !before.current.has(t));
       const completedNow = isOtherSubject
         ? []
         : mode === 'ext'
-          ? [...getCompletedExtendedTables(updatedProfile.extendedFacts ?? [])].filter(
-              (t) => !extendedTablesCompletedBeforeSession.current.has(t),
+          ? fresh(
+              getCompletedExtendedTables(updatedProfile.extendedFacts ?? []),
+              extendedTablesCompletedBeforeSession,
             )
           : mode === 'rem'
-          ? [...getCompletedRemainderTables(updatedProfile.remainderFacts ?? [])].filter(
-              (t) => !remainderTablesCompletedBeforeSession.current.has(t),
-            )
-          : mode === 'div'
-            ? [...getCompletedDivisionTables(updatedProfile.divisionFacts ?? [])].filter(
-                (t) => !divisionTablesCompletedBeforeSession.current.has(t),
+            ? fresh(
+                getCompletedRemainderTables(updatedProfile.remainderFacts ?? []),
+                remainderTablesCompletedBeforeSession,
               )
-            : [...getCompletedTables(updatedProfile.facts)].filter(
-                (t) => !tablesCompletedBeforeSession.current.has(t),
-              );
+            : mode === 'div'
+              ? fresh(
+                  getCompletedDivisionTables(updatedProfile.divisionFacts ?? []),
+                  divisionTablesCompletedBeforeSession,
+                )
+              : fresh(getCompletedTables(updatedProfile.facts), tablesCompletedBeforeSession);
 
-      // Déblocages : la condition (8 badges de table / de divisions) vient de
+      // Déblocages : la condition (les 8 badges du niveau précédent) vient de
       // basculer cette séance. Les memos `*Unlocked` reflètent l'état d'AVANT
-      // la séance, donc mode est encore celui du niveau précédent ici.
+      // la séance, donc mode est encore celui du niveau précédent ici — c'est
+      // lui qui sert de témoin pour le niveau 4, qui n'a pas de memo.
       const divisionUnlockedNow =
         !isOtherSubject && !divisionUnlocked && isDivisionUnlocked(updatedProfile);
       const remainderUnlockedNow =

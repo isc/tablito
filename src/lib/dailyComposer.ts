@@ -61,29 +61,31 @@ function divItem(fact: DivisionFact, isBonusReview = false): SessionItem {
   return { kind: 'div', fact, isIntroduction: false, isRetry: false, isBonusReview };
 }
 
-function remBonusItem(fact: NonNullable<UserProfile['remainderFacts']>[number]): SessionItem {
+function remItem(
+  fact: NonNullable<UserProfile['remainderFacts']>[number],
+  isBonusReview = false,
+): SessionItem {
   return {
     kind: 'rem',
     fact,
     remainder: drawRemainder(fact.divisor),
     isIntroduction: false,
     isRetry: false,
-    isBonusReview: true,
+    isBonusReview,
   };
 }
 
-function remItem(fact: NonNullable<UserProfile['remainderFacts']>[number]): SessionItem {
-  return { ...remBonusItem(fact), isBonusReview: false };
-}
-
-function extBonusItem(fact: NonNullable<UserProfile['extendedFacts']>[number]): SessionItem {
+function extItem(
+  fact: NonNullable<UserProfile['extendedFacts']>[number],
+  isBonusReview = false,
+): SessionItem {
   return {
     kind: 'ext',
     fact,
     ...drawExtendedForm(),
     isIntroduction: false,
     isRetry: false,
-    isBonusReview: true,
+    isBonusReview,
   };
 }
 
@@ -162,9 +164,8 @@ function remCrossConflict(
     );
   }
   if (other.kind === 'mult') {
-    // Conflit si c'est le fait ancre de la zone (7×6 juste avant la zone (7,6)) —
-    // getFactKey normalise la paire (min×max) des deux côtés.
-    return getFactKey(other.fact.a, other.fact.b) === getFactKey(rem.fact.divisor, rem.fact.quotient);
+    // Conflit si c'est le fait ancre de la zone (7×6 juste avant la zone (7,6)).
+    return anchorKey(other) === anchorKey(rem);
   }
   return false;
 }
@@ -174,7 +175,9 @@ function remCrossConflict(
  *
  * Principe : le niveau actif est l'activité du jour — division exacte
  * (niveau 2), puis division avec reste dès que ses 8 badges « Divisions
- * par N » sont acquis (niveau 3). On y intègre les faits des niveaux
+ * par N » sont acquis (niveau 3), puis tables étendues aux dizaines (niveau 4,
+ * specs §12bis, où le plafond d'entretien cède jusqu'au plancher : cf.
+ * composeExtendedDaily). On y intègre les faits des niveaux
  * précédents RÉELLEMENT dus en révision (entretien) plutôt que de leur
  * consacrer une séance entière — le niveau actif n'est jamais préempté, et
  * la maintenance n'est jamais en retard. Tous types entrelacés.
@@ -286,9 +289,8 @@ function assemble(
 }
 
 // Révisions bonus pour combler une séance courte : niveau le plus récent
-// d'abord (cohérent avec le niveau en cours), puis les précédents. Exclut les
-// faits déjà présents dans la séance, et toute division au dividende d'une
-// autre division de la séance (§11.6).
+// d'abord (cohérent avec le niveau en cours), puis les précédents
+// (lowerLevelPadding). Exclut les faits déjà présents dans la séance.
 function bonusPadding(profile: UserProfile, used: SessionItem[], count: number): SessionItem[] {
   const usedExtKeys = new Set(
     used.flatMap((i) => (i.kind === 'ext' ? [getExtendedFactKey(i.fact.factor, i.fact.tens)] : [])),
@@ -298,13 +300,14 @@ function bonusPadding(profile: UserProfile, used: SessionItem[], count: number):
         profile.extendedFacts ?? [],
         (f) => usedExtKeys.has(getExtendedFactKey(f.factor, f.tens)),
         count,
-      ).map(extBonusItem)
+      ).map((f) => extItem(f, true))
     : [];
   if (extBonus.length >= count) return extBonus;
-  count -= extBonus.length;
-  return [...extBonus, ...lowerLevelPadding(profile, used, count)];
+  return [...extBonus, ...lowerLevelPadding(profile, used, count - extBonus.length)];
 }
 
+// Bonus des niveaux 1 à 3 : exclut aussi toute division au dividende d'une
+// autre division de la séance (§11.6).
 function lowerLevelPadding(profile: UserProfile, used: SessionItem[], count: number): SessionItem[] {
   const usedRemKeys = new Set(
     used
@@ -316,7 +319,7 @@ function lowerLevelPadding(profile: UserProfile, used: SessionItem[], count: num
         profile.remainderFacts ?? [],
         (f) => usedRemKeys.has(getRemainderFactKey(f.divisor, f.quotient)),
         count,
-      ).map(remBonusItem)
+      ).map((f) => remItem(f, true))
     : [];
   if (remBonus.length >= count) return remBonus;
 

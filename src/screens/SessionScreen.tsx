@@ -836,8 +836,9 @@ export default function SessionScreen({
       speakQuestion(currentItem);
     };
 
-    // Division et niveau 3 : intro en une étape (« pense à la multiplication » /
-    // « cherche le multiple juste en dessous »).
+    // Tout sauf la multiplication : intro en une étape (« pense à la
+    // multiplication », « cherche le multiple juste en dessous », « pense en
+    // dizaines »).
     if (currentItem.kind !== 'mult') {
       finish();
       return;
