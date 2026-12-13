@@ -1,7 +1,5 @@
 .error-boundary {
-  min-height: 100vh;
-  /* svh, pas dvh : cf. le commentaire sur #root dans index.css. */
-  min-height: 100svh;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;

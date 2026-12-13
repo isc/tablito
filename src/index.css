@@ -86,16 +86,17 @@ body {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  min-height: 100vh;
-  /* svh (small viewport), PAS dvh : après un location.reload() en PWA
-     installée, Chrome Android (edge-to-edge, 135+) laisse 100dvh collé au
-     large viewport (sous la barre gestuelle) alors que la fenêtre visible
-     est plus petite → ~57px de scroll parasite sur des écrans qui ne
-     doivent jamais scroller. 100svh ne peut par définition pas dépasser la
-     fenêtre visible. L'éventuelle bande sous le contenu (barre d'URL
-     repliée en mode navigateur) est invisible : body et #root partagent le
-     même fond crème. Cf. TODO.md « migration edge-to-edge ». */
-  min-height: 100svh;
+  /* La hauteur vient des pourcentages (html et body à 100 %), JAMAIS des
+     unités de viewport (vh, dvh, svh, lvh) : dans la PWA installée sur
+     Android, Chrome compte la barre d'état dans 100vh et 100dvh, que la page
+     n'occupe pas, et svh y vaut dvh faute de barre de navigateur. Un
+     #root ainsi dimensionné dépassait l'écran de ~60 px (mesuré à 57 sur le
+     Pixel en juillet 2026) : l'accueil défilait et ses cartes passaient sous
+     la barre du bas. 100 % est la fenêtre vraiment visible, et suit aussi le
+     clavier (interactive-widget=resizes-content). Les écrans prennent
+     `flex: 1` ; un écran plus long que la fenêtre (badges, espace parent,
+     landing) fait grandir #root, et c'est body qui défile (cf. App.tsx). */
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   position: relative;
