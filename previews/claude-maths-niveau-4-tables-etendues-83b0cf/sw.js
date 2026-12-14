@@ -36,7 +36,7 @@
 // Les marqueurs de version, de base path et de liste d'assets sont
 // substitués par scripts/build.mjs.
 
-const VERSION = "20261214120804"
+const VERSION = "20261214121543"
 const CACHE = 'tablito-' + VERSION
 const BASE = "/previews/claude-maths-niveau-4-tables-etendues-83b0cf/"
 const ASSETS = [
