@@ -53,6 +53,8 @@ export interface BadgeI18n {
   conjTense: (tense: ConjTense) => BadgeText;
   conjVerb: (verb: string) => BadgeText;
   conjGroup2: BadgeText;
+  // Niveau 3 : la paire participe en -é / infinitif en -er.
+  conjEOuEr: BadgeText;
   // Verbes irréguliers anglais (specs §16.9) : un badge par famille. Matière
   // masquée en anglais, l'entrée `en` n'est là que pour que la table reste
   // totale.
@@ -182,6 +184,11 @@ const fr: BadgeI18n = {
     name: 'Les verbes comme finir',
     description: 'Maîtriser le présent des verbes comme finir',
     conditionText: 'Place les 6 terminaisons des verbes comme finir dans la boîte 4 ou 5.',
+  },
+  conjEOuEr: {
+    name: 'é ou er ?',
+    description: 'Ne plus confondre « il a chanté » et « il va chanter »',
+    conditionText: 'Place le participe en é et l’infinitif en er dans la boîte 4 ou 5.',
   },
   irrFamily: (family) => ({
     name: IRR_FAMILY_NAMES[family],
@@ -316,6 +323,11 @@ const en: BadgeI18n = {
     name: 'Verbs like finir',
     description: 'Master the present tense of verbs like finir',
     conditionText: 'Move the 6 endings of verbs like finir to box 4 or 5.',
+  },
+  conjEOuEr: {
+    name: 'é or er?',
+    description: 'Tell “il a chanté” from “il va chanter”',
+    conditionText: 'Move the -é participle and the -er infinitive to box 4 or 5.',
   },
   irrFamily: (family) => ({
     name: `Irregular verbs: ${family}`,

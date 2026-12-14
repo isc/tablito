@@ -331,11 +331,137 @@ export const PRENDRE_RULE: ConjStrategy = {
     'Et ils prennent, avec deux n.',
 };
 
+/** Niveau 3 : le passé composé, deux mots, et les participes réguliers (specs §15.3). */
+export const PASSE_COMPOSE_RULE: ConjStrategy = {
+  id: 'passe-compose',
+  title: 'Le passé composé : deux mots',
+  badge: '*é*',
+  blocks: [
+    {
+      kind: 'steps',
+      steps: [
+        { label: 'Conjugue avoir ou être au présent', form: 'j’_ai_' },
+        { label: 'Ajoute le participe du verbe', form: 'j’ai _chant_^é^' },
+      ],
+    },
+    {
+      kind: 'columns',
+      columns: [
+        { label: 'Verbes en -er', forms: ['j’ai _chant_*é*', 'il est _all_*é*'] },
+        { label: 'Verbes comme finir', forms: ['j’ai _fin_*i*', 'tu as _chois_*i*'] },
+      ],
+    },
+  ],
+  more: [
+    { kind: 'note', label: 'Avec avoir, le participe ne change pas', form: 'j’ai _chant_*é*, nous avons _chant_*é*' },
+    { kind: 'chips', label: 'Deux participes à part', forms: ['être → j’ai *été*', 'partir → il est _part_*i*'] },
+  ],
+  tip: 'C’est avoir ou être qui change avec la personne, pas le participe.',
+  speech:
+    'Le passé composé s’écrit en deux mots. ' +
+    'Un : conjugue avoir ou être au présent : j’ai. ' +
+    'Deux : ajoute le participe du verbe : j’ai chanté. ' +
+    'Pour les verbes en e, r, le participe finit par e accent aigu : j’ai chanté, il est allé. ' +
+    'Pour les verbes comme finir, il finit par la lettre i, toute seule : j’ai fini. ' +
+    'Avec avoir, le participe ne change pas : j’ai chanté, nous avons chanté.',
+};
+
+/** Niveau 3 : le piège é / er, le participe contre l'infinitif (specs §15.3). */
+export const E_OU_ER_RULE: ConjStrategy = {
+  id: 'e-ou-er',
+  title: 'é ou er ?',
+  badge: '*er*',
+  blocks: [
+    {
+      kind: 'columns',
+      columns: [
+        { label: 'Après avoir ou être', forms: ['il a _chant_^é^', 'il est _all_^é^'] },
+        { label: 'Après un autre verbe', forms: ['il va _chant_^er^', 'il veut _jou_^er^'] },
+      ],
+    },
+  ],
+  more: [
+    {
+      kind: 'steps',
+      steps: [
+        { label: 'Tu hésites ? Remplace par prendre', form: 'il va _prendre_ → il va _chant_*er*' },
+        { label: 'Si c’est pris qui va bien', form: 'il a _pris_ → il a _chant_*é*' },
+      ],
+    },
+  ],
+  tip: 'On entend la même chose : c’est le mot d’avant qui décide.',
+  speech:
+    'E accent aigu, ou e, r ? On entend la même chose, c’est le mot d’avant qui décide. ' +
+    'Après avoir ou être, c’est le participe, avec e accent aigu : il a chanté. ' +
+    'Après un autre verbe, comme aller, vouloir ou pouvoir, c’est l’infinitif, avec e, r : il va chanter. ' +
+    'Si tu hésites, remplace par prendre. Il va prendre : donc il va chanter, avec e, r. ' +
+    'Il a pris : donc il a chanté, avec e accent aigu.',
+};
+
+/** Niveau 3 : les participes qui finissent par u (specs §15.3). */
+export const PARTICIPES_U_RULE: ConjStrategy = {
+  id: 'participes-u',
+  title: 'Les participes en u',
+  badge: '*u*',
+  blocks: [
+    {
+      kind: 'columns',
+      columns: [
+        // Formes courtes : « attendre → attendu » débordait de sa colonne.
+        { label: 'Verbes en -dre', forms: ['j’ai _attend_*u*', 'j’ai _perd_*u*', 'j’ai _répond_*u*'] },
+        { label: 'À retenir', forms: ['j’ai _v_*u*', 'j’ai _p_*u*', 'j’ai _voul_*u*', 'il est _ven_*u*'] },
+      ],
+    },
+  ],
+  more: [
+    { kind: 'chips', label: 'Et aussi', forms: ['j’ai _l_*u*', 'j’ai _s_*u*', 'j’ai _b_*u*'] },
+    { kind: 'spotlight', form: 'j’ai _e_^u^', caption: 'Avoir : on dit « u », mais ça s’écrit avec un e devant.' },
+    { kind: 'note', label: 'Sauf prendre', form: 'j’ai _pri_*s*' },
+  ],
+  tip: 'Un u tout seul à la fin : pas de e, pas de s, pas de t.',
+  speech:
+    'Beaucoup de participes finissent par la lettre u, toute seule. ' +
+    'Les verbes en d, r, e, comme attendre : j’ai attendu, j’ai perdu, j’ai répondu. ' +
+    'Et aussi : j’ai vu, j’ai pu, j’ai voulu, il est venu, j’ai lu, j’ai su, j’ai bu. ' +
+    'Attention à avoir : on dit j’ai eu, mais ça s’écrit e, u. ' +
+    'Et prendre ne suit pas : j’ai pris, avec un s.',
+};
+
+/** Niveau 3 : les participes à lettre finale muette (specs §15.3). */
+export const LETTRE_MUETTE_RULE: ConjStrategy = {
+  id: 'lettre-muette',
+  title: 'La lettre muette du participe',
+  badge: '*t*',
+  blocks: [
+    {
+      kind: 'steps',
+      steps: [
+        { label: 'Dis-le au féminin', form: 'une photo _pri_^s^e' },
+        { label: 'La lettre que tu entends s’écrit aussi au masculin', form: 'j’ai _pri_^s^' },
+      ],
+    },
+    {
+      kind: 'columns',
+      columns: [
+        { label: 'Avec un t', forms: ['j’ai _fai_*t*', 'j’ai _di_*t*', 'j’ai _écri_*t*', 'j’ai _ouver_*t*'] },
+        { label: 'Avec un s', forms: ['j’ai _pri_*s*', 'j’ai _mi_*s*'] },
+      ],
+    },
+  ],
+  tip: 'Faite, dite, écrite, ouverte, prise, mise : au féminin, la lettre s’entend.',
+  speech:
+    'Certains participes finissent par une lettre qu’on n’entend pas. ' +
+    'Pour la trouver, dis le mot au féminin. Une photo prise : on entend le s, donc j’ai pris, avec un s. ' +
+    'Une chose faite : on entend le t, donc j’ai fait, avec un t. ' +
+    'Avec un t : fait, dit, écrit, ouvert. ' +
+    'Avec un s : pris, mis.',
+};
+
 /**
  * Les règles de la matière, dans l'ordre de l'écran « Mes règles » — celui de
  * la spec (§15.3) : les marques de personne, ancre de tout le reste, puis la
  * fabrication des temps dans l'ordre du programme, le piège de son, règle
- * annexe, et enfin celles du niveau 2.
+ * annexe, et enfin celles des niveaux 2 et 3.
  */
 export const CONJ_RULES: readonly ConjStrategy[] = [
   PERSON_MARKS,
@@ -345,6 +471,10 @@ export const CONJ_RULES: readonly ConjStrategy[] = [
   FINIR_RULE,
   POUVOIR_VOULOIR_RULE,
   PRENDRE_RULE,
+  PASSE_COMPOSE_RULE,
+  E_OU_ER_RULE,
+  PARTICIPES_U_RULE,
+  LETTRE_MUETTE_RULE,
 ];
 
 /** La clé du MP3 qui lit la règle (bouton « Écouter »). */

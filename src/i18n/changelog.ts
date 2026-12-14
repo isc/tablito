@@ -12,6 +12,7 @@ const fr: ChangelogEntry[] = [
     date: '2026-12-13',
     items: [
       "Maths, niveau 4\u00a0: les grandes tables. Un enfant qui avait fini la division avec reste n'avait plus rien de nouveau à apprendre en maths\u00a0; il retrouve maintenant ses tables avec des dizaines — «\u00a07 × 80 = 560\u00a0», «\u00a0560 ÷ 7 = 80\u00a0» — ce dont il aura besoin pour poser une multiplication ou une division. L'astuce est toujours la même\u00a0: penser en dizaines (7 × 8 dizaines = 56 dizaines). Le niveau s'ouvre de lui-même une fois les huit badges «\u00a0Division avec reste par N\u00a0» obtenus, avec deux nouvelles cases par jour, une quatrième image mystère et ses badges. Les trois niveaux précédents restent entretenus dans la même séance.",
+      "Conjugaison\u00a0: un troisième niveau, le passé composé, s'ouvre une fois le niveau\u00a02 maîtrisé. L'auxiliaire est affiché, votre enfant écrit le participe («\u00a0j'ai fait\u00a0», «\u00a0il est venu\u00a0»)\u00a0: 20 nouvelles formes, dont le piège «\u00a0é ou er\u00a0?\u00a0» («\u00a0il a chanté\u00a0» / «\u00a0il va chanter\u00a0»), quatre nouvelles règles, une nouvelle image mystère et deux badges.",
     ],
   },
   {
@@ -321,6 +322,7 @@ const en: ChangelogEntry[] = [
     date: '2026-12-13',
     items: [
       "Maths, level 4: the big tables. A child who had finished division with remainders had nothing new left to learn in maths; they now meet their tables again with tens — “7 × 80 = 560”, “560 ÷ 7 = 80” — which is what written multiplication and long division rely on. The trick is always the same: think in tens (7 × 8 tens = 56 tens). The level opens by itself once the eight “Remainders when dividing by N” badges are earned, with two new squares a day, a fourth mystery picture and its own badges. The three earlier levels keep being maintained in the same session.",
+      'Conjugation: a third level, the passé composé, opens once level 2 is mastered. The auxiliary is shown and your child writes the past participle (“j’ai fait”, “il est venu”): 20 new forms, including the “é or er?” trap (“il a chanté” / “il va chanter”), four new rules, a new mystery picture and two badges.',
     ],
   },
   {

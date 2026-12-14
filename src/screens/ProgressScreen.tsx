@@ -14,16 +14,17 @@ import {
   isIrrVisible,
   isRemainderUnlocked,
 } from '../lib/badges';
-import { isConjLevel2Unlocked } from '../lib/conjugationComposer';
+import { isConjLevel2Unlocked, isConjLevel3Unlocked } from '../lib/conjugationComposer';
 import { conjFactsOfLevel } from '../lib/conjugationFacts';
 import { useLang } from '../i18n/lang';
 import { useProgressScreenStrings } from '../i18n/progress';
 
 // La conjugaison est une MATIÈRE, pas un niveau : son onglet ne s'ouvre pas par
 // la progression des maths mais par le simple fait d'avoir ouvert la matière —
-// et jamais en anglais (matière fr-only, cf. isConjVisible). Son niveau 2 a son
-// image à lui, donc son onglet : `conj2`, qui n'est pas un type de question.
-type ProgressView = FactKind | 'conj2';
+// et jamais en anglais (matière fr-only, cf. isConjVisible). Ses niveaux 2 et 3
+// ont chacun leur image, donc leur onglet : `conj2` et `conj3`, qui ne sont pas
+// des types de question.
+type ProgressView = FactKind | 'conj2' | 'conj3';
 
 // Tout ce qui change d'un onglet à l'autre, en un seul endroit.
 interface ProgressViewDescriptor {
@@ -51,12 +52,14 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
   const conjVisible = isConjVisible(profile, lang);
   const irrVisible = isIrrVisible(profile, lang);
   const conj2Visible = conjVisible && isConjLevel2Unlocked(profile.badges);
+  const conj3Visible = conjVisible && isConjLevel3Unlocked(profile.badges);
   const [view, setView] = useState<ProgressView>(() => {
     if (initialView === 'ext' && !extUnlocked) return 'mult';
     if (initialView === 'rem' && !remUnlocked) return 'mult';
     if (initialView === 'div' && !divUnlocked) return 'mult';
     if (initialView === 'conj' && !conjVisible) return 'mult';
     // Le niveau en cours, comme l'onglet du niveau de maths actif.
+    if (initialView === 'conj' && conj3Visible) return 'conj3';
     if (initialView === 'conj' && conj2Visible) return 'conj2';
     if (initialView === 'irr' && !irrVisible) return 'mult';
     return initialView;
@@ -140,6 +143,19 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
         />
       ),
     }),
+    conj3: () => ({
+      facts: conjFactsOfLevel(conjFacts, 3),
+      discovered: t.discoveredConj,
+      mastered: t.masteredConj,
+      legend: t.legendConj3,
+      image: (
+        <ConjMysteryImage
+          level={3}
+          facts={conjFacts}
+          theme={profile.conj3MysteryTheme ?? profile.mysteryTheme}
+        />
+      ),
+    }),
     irr: () => ({
       facts: irrFacts,
       discovered: t.discoveredIrr,
@@ -160,6 +176,7 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
   const active =
     (view === 'conj' && !conjVisible) ||
     (view === 'conj2' && !conj2Visible) ||
+    (view === 'conj3' && !conj3Visible) ||
     (view === 'irr' && !irrVisible) ||
     (view === 'div' && !divUnlocked) ||
     (view === 'rem' && !remUnlocked) ||
@@ -186,6 +203,7 @@ export default function ProgressScreen({ profile, onBack, initialView = 'mult' }
         : []),
     ...(conjVisible ? [{ key: 'conj' as const, label: t.conjugations }] : []),
     ...(conj2Visible ? [{ key: 'conj2' as const, label: t.conjugations2 }] : []),
+    ...(conj3Visible ? [{ key: 'conj3' as const, label: t.conjugations3 }] : []),
     ...(irrVisible ? [{ key: 'irr' as const, label: t.irregularVerbs }] : []),
   ];
 

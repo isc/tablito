@@ -15,7 +15,7 @@ import {
   hasNewConjLevel,
   isConjLevel2Unlocked,
   judgeConjAnswer,
-  withConjLevel2Facts,
+  withUnlockedConjFacts,
 } from '../lib/conjugationComposer';
 import {
   conjFactDefsOfLevel,
@@ -54,7 +54,7 @@ function masteredLevel1(state: Partial<ConjFact> = {}): ConjFact[] {
 /** Matière ouverte ; les faits du niveau 2 y entrent si les badges l'ouvrent. */
 function profileWith(conjFacts: ConjFact[], badges: Badge[] = TENSE_BADGES): UserProfile {
   const profile: UserProfile = { ...createNewProfile('Test'), hasSeenConjIntro: true, badges, conjFacts };
-  return { ...profile, conjFacts: withConjLevel2Facts(profile) };
+  return { ...profile, conjFacts: withUnlockedConjFacts(profile) };
 }
 
 function unlockedProfile(state: Partial<ConjFact> = {}): UserProfile {
@@ -161,17 +161,17 @@ describe('ouverture du niveau 2', () => {
 
   it('ajoute les 23 faits à l’ouverture, une seule fois, sans toucher au reste', () => {
     const before = { badges: TENSE_BADGES, conjFacts: masteredLevel1() };
-    const after = withConjLevel2Facts(before)!;
+    const after = withUnlockedConjFacts(before)!;
     expect(after).toHaveLength(86);
     expect(after.slice(0, 63)).toEqual(before.conjFacts);
     expect(after.slice(63).every((f) => !f.introduced && f.box === 1)).toBe(true);
-    expect(withConjLevel2Facts({ badges: TENSE_BADGES, conjFacts: after })).toBe(after);
+    expect(withUnlockedConjFacts({ badges: TENSE_BADGES, conjFacts: after })).toBe(after);
   });
 
   it('ne change rien avant l’ouverture, ni à une matière jamais commencée', () => {
     const conjFacts = masteredLevel1();
-    expect(withConjLevel2Facts({ badges: [], conjFacts })).toBe(conjFacts);
-    expect(withConjLevel2Facts({ badges: TENSE_BADGES, conjFacts: undefined })).toBeUndefined();
+    expect(withUnlockedConjFacts({ badges: [], conjFacts })).toBe(conjFacts);
+    expect(withUnlockedConjFacts({ badges: TENSE_BADGES, conjFacts: undefined })).toBeUndefined();
   });
 
   it('ouvre le niveau au chargement d’un profil qui a déjà les trois badges', () => {

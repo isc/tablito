@@ -37,9 +37,9 @@ const ALL_DEFS = conjFactDefs();
 const DEFS = ALL_DEFS.filter((d) => d.level === 1);
 
 describe('inventaire — la structure de la spec §3.3', () => {
-  it('compte 63 faits au niveau 1, 86 en tout', () => {
+  it('compte 63 faits au niveau 1, 106 en tout', () => {
     expect(DEFS).toHaveLength(63);
-    expect(ALL_DEFS).toHaveLength(86);
+    expect(ALL_DEFS).toHaveLength(106);
   });
 
   it('respecte la répartition par bloc', () => {
@@ -100,12 +100,12 @@ describe('inventaire — la structure de la spec §3.3', () => {
     }
   });
 
-  it('borne le volume TTS (une clé unique par texte, ~300 MP3)', () => {
+  it('borne le volume TTS (une clé unique par texte, ~360 MP3)', () => {
     // Un énoncé par porteuse + la phrase complète de l'intro, porteuse 0
-    // seulement : 214 au niveau 1, 77 au niveau 2.
+    // seulement : 214 au niveau 1, 77 au niveau 2, 64 au niveau 3.
     const sentences = allConjCarrierSentences();
     expect(new Set(sentences.map((s) => s.key)).size).toBe(sentences.length);
-    expect(sentences.length).toBeLessThanOrEqual(300);
+    expect(sentences.length).toBeLessThanOrEqual(360);
     for (const { key, text, hide } of sentences) {
       // Énoncé : « Chanter. Demain, je chanterai à la fête. » — le verbe, puis
       // la phrase entière, dont la forme sera couverte d'un bip. Phrase

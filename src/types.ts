@@ -92,13 +92,20 @@ export interface ExtendedFact {
 // séparée (séance propre, image mystère propre, badges propres ; seule la
 // flamme de série est partagée). Elle est fr-only — masquée quand la langue
 // d'interface est l'anglais.
-export type ConjTense = 'present' | 'imparfait' | 'futur';
+// Les trois temps simples du socle : ils s'ouvrent l'un après l'autre et ont
+// chacun leurs terminaisons de personne.
+export type ConjSimpleTense = 'present' | 'imparfait' | 'futur';
+
+// Le niveau 3 (specs §15.3) ajoute le passé composé, dont on tape le participe,
+// et l'infinitif qui se confond avec lui à l'oreille (« il a chanté » / « il va
+// chanter »).
+export type ConjTense = ConjSimpleTense | 'passe' | 'infinitif';
 
 export type ConjPerson = 'je' | 'tu' | 'il' | 'nous' | 'vous' | 'ils';
 
 // Niveau de la matière (specs §15.3) : 1 = le socle, 2 = le programme de CM1 qui
-// s'ouvre une fois les trois temps maîtrisés.
-export type ConjLevel = 1 | 2;
+// s'ouvre une fois les trois temps maîtrisés, 3 = le passé composé, participe seul.
+export type ConjLevel = 1 | 2 | 3;
 
 /**
  * Nature d'un fait de conjugaison (spec §2.1, §3.3) :
@@ -122,7 +129,7 @@ export type ConjFactKind = 'ending' | 'irregular' | 'stem';
  * Contrairement à MultiFact/DivisionFact, le fait persisté ne porte QUE sa clé :
  * la définition (temps, personne, verbe, phrases porteuses…) vit dans
  * l'inventaire statique de `lib/conjugationFacts.ts`, résolue par
- * `conjFactDef(key)`. Un inventaire de 86 entrées avec 2-3 phrases porteuses
+ * `conjFactDef(key)`. Un inventaire de 106 entrées avec 2-3 phrases porteuses
  * chacune n'a rien à faire dans le localStorage de chaque profil, et cette
  * indirection rend les corrections de l'inventaire (typo dans une phrase,
  * ajout d'une porteuse) rétro-actives sans migration.
@@ -211,6 +218,7 @@ export const MYSTERY_THEME_FIELDS = [
   'extendedMysteryTheme',
   'conjMysteryTheme',
   'conj2MysteryTheme',
+  'conj3MysteryTheme',
   'irrMysteryTheme',
 ] as const;
 
@@ -295,13 +303,16 @@ export interface UserProfile {
   // === Matière conjugaison (cf. spec Verbito). Optionnels : absents des
   // profils antérieurs, backfillés par normalizeProfile au chargement. ===
   // Les faits de conjugaison : les 63 du niveau 1 (cf. createInitialConjFacts),
-  // plus les 23 du niveau 2 une fois ouvert (cf. withConjLevel2Facts).
+  // plus les 23 du niveau 2 et les 20 du niveau 3 une fois ouverts (cf.
+  // withUnlockedConjFacts).
   conjFacts?: ConjFact[];
   // Image mystère dédiée à la conjugaison (spec §7.1) : matière séparée ⇒ pool
   // propre, tiré distinct des thèmes des niveaux de maths.
   conjMysteryTheme?: MysteryTheme;
   // Image mystère du niveau 2 de la matière (specs §15.8), distincte de la première.
   conj2MysteryTheme?: MysteryTheme;
+  // …et celle du niveau 3, le passé composé.
+  conj3MysteryTheme?: MysteryTheme;
   hasSeenConjIntro?: boolean;
   // Le test de placement de la conjugaison (spec §6.1) a-t-il été passé ? Flag
   // explicite plutôt qu'une inférence sur les boîtes : un enfant qui échoue à

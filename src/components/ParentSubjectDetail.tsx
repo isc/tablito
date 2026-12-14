@@ -15,10 +15,10 @@
 // Rendue à l'identique sur un profil local ou suivi à distance, comme
 // l'accueil (cf. ParentOverview).
 
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, memo, useMemo, useState, type ReactNode } from 'react';
 import type { FactKind, SessionResult, UserProfile } from '../types';
 import { activeLevel, hasOpenedIrr, unlockedMathLevels, type MathLevel } from '../lib/badges';
-import { isConjLevel2Unlocked } from '../lib/conjugationComposer';
+import { conjOpenLevel } from '../lib/conjugationComposer';
 import { countMastered, factsOf } from '../lib/leitner';
 import {
   getHardestFacts,
@@ -201,12 +201,14 @@ function ParentSubjectDetail({ profile, subject, onUpdateProfile }: ParentSubjec
         return (
           <>
             <ConjProgressGrid facts={profile.conjFacts ?? []} />
-            {isConjLevel2Unlocked(profile.badges) && (
-              <>
-                <p className="parent-section-subtitle">{t.conjLevel2Grid}</p>
-                <ConjProgressGrid facts={profile.conjFacts ?? []} level={2} />
-              </>
-            )}
+            {([2, 3] as const)
+              .filter((level) => level <= conjOpenLevel(profile.badges))
+              .map((level) => (
+                <Fragment key={level}>
+                  <p className="parent-section-subtitle">{level === 2 ? t.conjLevel2Grid : t.conjLevel3Grid}</p>
+                  <ConjProgressGrid facts={profile.conjFacts ?? []} level={level} />
+                </Fragment>
+              ))}
           </>
         );
       case 'irr':

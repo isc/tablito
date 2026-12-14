@@ -367,7 +367,8 @@ export function createNewProfile(name: string): UserProfile {
   const remainderMysteryTheme = pickRemainderTheme(mysteryTheme, divisionMysteryTheme);
   const conjMysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme]);
   const conj2MysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme]);
-  const irrMysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme]);
+  const conj3MysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme]);
+  const irrMysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, conj3MysteryTheme]);
   return {
     name,
     childId: generateProfileId(),
@@ -400,6 +401,7 @@ export function createNewProfile(name: string): UserProfile {
     // y compris pour un enfant qui ne fera jamais de conjugaison.
     conjMysteryTheme,
     conj2MysteryTheme,
+    conj3MysteryTheme,
     hasSeenConjIntro: false,
     hasDoneConjPlacement: false,
     lastMathSessionDate: null,
@@ -408,7 +410,7 @@ export function createNewProfile(name: string): UserProfile {
     // `irrFacts` absent jusqu'à la première entrée dans la matière, image tirée
     // distincte de toutes les autres.
     irrMysteryTheme,
-    extendedMysteryTheme: pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, irrMysteryTheme]),
+    extendedMysteryTheme: pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, conj3MysteryTheme, irrMysteryTheme]),
     hasSeenIrrIntro: false,
     hasDoneIrrPlacement: false,
     lastIrrSessionDate: null,
@@ -510,6 +512,7 @@ export function normalizeProfile(profile: UserProfile): UserProfile {
   // est tirée une fois, en évitant les thèmes déjà pris par les maths.
   profile.conjMysteryTheme ??= pickUnusedTheme(profile);
   profile.conj2MysteryTheme ??= pickUnusedTheme(profile);
+  profile.conj3MysteryTheme ??= pickUnusedTheme(profile);
   if (typeof profile.hasSeenConjIntro !== 'boolean') {
     profile.hasSeenConjIntro = false;
   }
@@ -589,8 +592,9 @@ export function normalizeProfile(profile: UserProfile): UserProfile {
   // pour se débloquer. Les badges contextuels (MACHINE/VELOCE/PERSEVERANCE)
   // ne se déclenchent pas ici, faute de stats de séance.
   // Y compris sans badge neuf : un profil qui avait déjà les trois badges de temps
-  // à la mise en ligne du niveau 2 de la conjugaison, ou qui les reçoit d'un autre
-  // appareil par la synchro, reçoit ici les faits de ce niveau.
+  // à la mise en ligne du niveau 2 de la conjugaison (ou ceux du niveau 2 à celle du
+  // niveau 3), ou qui les reçoit d'un autre appareil par la synchro, reçoit ici les
+  // faits de ce niveau.
   addBadges(profile, checkBadges(profile));
   return profile;
 }

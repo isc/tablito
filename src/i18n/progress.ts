@@ -29,6 +29,7 @@ interface ProgressScreenStrings {
   // rendue : l'onglet est masqué quand la langue d'interface est l'anglais.
   conjugations: string;
   conjugations2: string;
+  conjugations3: string;
   // Verbes irréguliers anglais (specs §16.9) : même réserve, masqués en anglais.
   irregularVerbs: string;
   discoveredIrr: string;
@@ -47,6 +48,7 @@ interface ProgressScreenStrings {
   legendExt: string;
   legendConj: string;
   legendConj2: string;
+  legendConj3: string;
 }
 
 const progressScreenFr: ProgressScreenStrings = {
@@ -59,6 +61,7 @@ const progressScreenFr: ProgressScreenStrings = {
   extended: 'Grandes tables',
   conjugations: 'Conjugaison',
   conjugations2: 'Conjugaison 2',
+  conjugations3: 'Conjugaison 3',
   irregularVerbs: 'Verbes anglais',
   discoveredIrr: 'découverts',
   masteredIrr: 'maîtrisés',
@@ -83,6 +86,8 @@ const progressScreenFr: ProgressScreenStrings = {
     "Une seule image pour les trois temps : chaque forme que tu connais mieux en dévoile un morceau. Et si un fait a besoin d'être revu, sa case se brouille à nouveau — pas d'échec, juste la brume qui revient. Continue, et elle se complétera !",
   legendConj2:
     "Une nouvelle image pour tes nouveaux verbes : chaque forme que tu connais mieux en dévoile un morceau. Et si un fait a besoin d'être revu, sa case se brouille à nouveau — pas d'échec, juste la brume qui revient. Continue, et elle se complétera !",
+  legendConj3:
+    "Une image pour le passé composé : chaque participe que tu connais mieux en dévoile un morceau. Et si un fait a besoin d'être revu, sa case se brouille à nouveau — pas d'échec, juste la brume qui revient. Continue, et elle se complétera !",
 };
 
 const progressScreenEn: ProgressScreenStrings = {
@@ -95,6 +100,7 @@ const progressScreenEn: ProgressScreenStrings = {
   extended: 'Big tables',
   conjugations: 'Conjugation',
   conjugations2: 'Conjugation 2',
+  conjugations3: 'Conjugation 3',
   irregularVerbs: 'English verbs',
   discoveredIrr: 'discovered',
   masteredIrr: 'mastered',
@@ -119,6 +125,8 @@ const progressScreenEn: ProgressScreenStrings = {
     'One picture for all three tenses: every form you know better reveals a piece of it. And if a fact needs reviewing, its square blurs again. Keep going, and it will be complete!',
   legendConj2:
     'A new picture for your new verbs: every form you know better reveals a piece of it. And if a fact needs reviewing, its square blurs again. Keep going, and it will be complete!',
+  legendConj3:
+    'A picture for the passé composé: every participle you know better reveals a piece of it. And if a fact needs reviewing, its square blurs again. Keep going, and it will be complete!',
 };
 
 export const progressScreenStrings = { fr: progressScreenFr, en: progressScreenEn };
