@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": ["components/TensGrid.tsx"],
-  "sourcesContent": ["interface TensGridProps {\n  /** Nombre de rang\u00E9es (le chiffre). */\n  rows: number;\n  /** Barres de dix par rang\u00E9e (les dizaines). */\n  tens: number;\n  animated?: boolean;\n}\n\n// Appui visuel du niveau 4 (specs \u00A712bis.4) : la grille du fait de table, o\u00F9\n// chaque point est devenu une barre de dix. 7 \u00D7 80 se VOIT comme 7 rang\u00E9es de\n// 8 barres, soit 56 barres de dix : le mat\u00E9riel de num\u00E9ration de la classe.\nexport default function TensGrid({ rows, tens, animated = false }: TensGridProps) {\n  return (\n    <div className={`tens-grid${animated ? ' animated' : ''}`} aria-hidden=\"true\">\n      {Array.from({ length: rows }, (_, r) => (\n        <div key={r} className=\"tens-grid-row\" style={{ animationDelay: `${r * 120}ms` }}>\n          {Array.from({ length: tens }, (_, c) => (\n            <span key={c} className=\"tens-grid-rod\">10</span>\n          ))}\n        </div>\n      ))}\n    </div>\n  );\n}\n"],
-  "mappings": "AAiBY,cAAAA,MAAA,qBANG,SAARC,EAA0B,CAAE,KAAAC,EAAM,KAAAC,EAAM,SAAAC,EAAW,EAAM,EAAkB,CAChF,OACEJ,EAAC,OAAI,UAAW,YAAYI,EAAW,YAAc,EAAE,GAAI,cAAY,OACpE,eAAM,KAAK,CAAE,OAAQF,CAAK,EAAG,CAACG,EAAGC,IAChCN,EAAC,OAAY,UAAU,gBAAgB,MAAO,CAAE,eAAgB,GAAGM,EAAI,GAAG,IAAK,EAC5E,eAAM,KAAK,CAAE,OAAQH,CAAK,EAAG,CAACE,EAAGE,IAChCP,EAAC,QAAa,UAAU,gBAAgB,eAA7BO,CAA+B,CAC3C,GAHOD,CAIV,CACD,EACH,CAEJ",
-  "names": ["jsx", "TensGrid", "rows", "tens", "animated", "_", "r", "c"]
-}
