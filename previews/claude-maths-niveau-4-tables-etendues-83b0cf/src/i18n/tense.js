@@ -1,3 +1,3 @@
-const n={fr:{present:"pr\xE9sent",imparfait:"imparfait",futur:"futur"},en:{present:"present",imparfait:"imperfect",futur:"future"}};function f(t,e=""){const r=n.fr[t];return/^[aeiouyéèê]/i.test(r)?`${e?`${e} `:""}l\u2019${r}`:`${{"":"le",\u00E0:"au",de:"du"}[e]} ${r}`}export{n as TENSE_NAMES,f as tenseFr};
+const r={fr:{present:"pr\xE9sent",imparfait:"imparfait",futur:"futur",passe:"pass\xE9 compos\xE9",infinitif:"infinitif"},en:{present:"present",imparfait:"imperfect",futur:"future",passe:"perfect",infinitif:"infinitive"}};function i(n,e=""){const t=r.fr[n];return/^[aeiouyéèê]/i.test(t)?`${e?`${e} `:""}l\u2019${t}`:`${{"":"le",\u00E0:"au",de:"du"}[e]} ${t}`}export{r as TENSE_NAMES,i as tenseFr};
 
 //# sourceMappingURL=tense.js.map

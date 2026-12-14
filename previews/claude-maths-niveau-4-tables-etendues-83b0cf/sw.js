@@ -36,7 +36,7 @@
 // Les marqueurs de version, de base path et de liste d'assets sont
 // substitués par scripts/build.mjs.
 
-const VERSION = "20261213212021"
+const VERSION = "20261214120804"
 const CACHE = 'tablito-' + VERSION
 const BASE = "/previews/claude-maths-niveau-4-tables-etendues-83b0cf/"
 const ASSETS = [
@@ -256,7 +256,7 @@ const ASSETS = [
 // { groupe: [préfixes d'URL] } et { groupe: hash du contenu } — cf. LAZY_GROUPS
 // dans scripts/build.mjs, qui est la source unique de la liste.
 const LAZY_GROUPS = {"audio":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/audio/"],"media":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/mystery/"],"splash":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/splash/"],"landing":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/video/","/previews/claude-maths-niveau-4-tables-etendues-83b0cf/img/hero-poster"],"qrscan":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/vendor/qr-scanner/"],"phonetic":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/phonetic/"],"qrgen":["/previews/claude-maths-niveau-4-tables-etendues-83b0cf/vendor/lean-qr/"]}
-const LAZY_VERSIONS = {"audio":"ece33e546b94","media":"451f226cdafa","splash":"7cd2da5fda63","landing":"ece39f6d51b0","qrscan":"1ddb9a3148cc","phonetic":"d1617f475a5e","qrgen":"6c1f3275c362"}
+const LAZY_VERSIONS = {"audio":"4fce07c478fd","media":"451f226cdafa","splash":"7cd2da5fda63","landing":"ece39f6d51b0","qrscan":"1ddb9a3148cc","phonetic":"56f7baa305f7","qrgen":"6c1f3275c362"}
 
 // cf. STANDALONE_DOCS dans scripts/cache-config.mjs (source unique).
 const STANDALONE_DOCS = ["/guide/","/specs/","/previews/"]
