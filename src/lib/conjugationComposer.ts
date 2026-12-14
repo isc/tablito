@@ -1,9 +1,10 @@
 import type {
   Badge,
   ConjFact,
+  ConjLevel,
   ConjPerson,
   ConjSessionQuestion,
-  ConjTense,
+  ConjSimpleTense,
   UserProfile,
 } from '../types';
 import {
@@ -20,10 +21,11 @@ import {
   CONJ_TENSES,
   allConjQuestionViews,
   conjFactDef,
-  conjFactDefsOfLevel,
+  conjFactDefs,
   conjFactsOfLevel,
   conjWrittenForm,
   createConjFact,
+  isConjSimpleTense,
   isPhoneticallyClose,
   normalizeConjAnswer,
   regularStem,
@@ -33,7 +35,8 @@ import {
   type ConjQuestionView,
 } from './conjugationFacts';
 import {
-  CONJ_CONTRAST_PAIR,
+  CONJ_CONTRAST_PAIRS,
+  CONJ_E_ER_PAIR,
   CONJ_INTRO_SPACING_DAYS,
   canConjBeAdjacent,
   canConjCoexist,
@@ -88,7 +91,7 @@ export const CONJ_MAINTENANCE_CAP = 6;
 // le lire.
 
 /** Badge « temps maîtrisé », un par temps — la clé du déblocage du suivant. */
-export const CONJ_TENSE_BADGE_ID: Record<ConjTense, string> = {
+export const CONJ_TENSE_BADGE_ID: Record<ConjSimpleTense, string> = {
   present: 'conj-temps-present',
   imparfait: 'conj-temps-imparfait',
   futur: 'conj-temps-futur',
@@ -96,6 +99,15 @@ export const CONJ_TENSE_BADGE_ID: Record<ConjTense, string> = {
 
 /** Badge du présent du 2e groupe (niveau 2, specs §15.8). */
 export const CONJ_GROUP2_BADGE_ID = 'conj-groupe-2';
+
+/** Badges du niveau 3 (specs §15.8) : la paire é / er, puis tout le niveau. */
+export const CONJ_E_ER_BADGE_ID = 'conj-e-ou-er';
+export const CONJ_PASSE_BADGE_ID = 'conj-temps-passe';
+
+/** Les deux faits du badge « é ou er ? » : la paire de contraste du niveau 3. */
+export function conjEOuErFacts<T extends { key: string }>(facts: readonly T[]): T[] {
+  return facts.filter((f) => CONJ_E_ER_PAIR.includes(f.key));
+}
 
 /** Badge par verbe irrégulier (§7.2, specs §15.8) : `conj-verbe-etre`, … */
 export const CONJ_VERB_BADGE_PREFIX = 'conj-verbe-';
@@ -118,9 +130,9 @@ export function allConjMastered(facts: ConjFact[]): boolean {
  * Temps ouverts à l'INTRODUCTION de faits nouveaux. Le présent est toujours
  * ouvert ; chaque temps suivant s'ouvre sur le badge du précédent.
  */
-export function unlockedConjTenses(badges: Badge[]): ConjTense[] {
+export function unlockedConjTenses(badges: Badge[]): ConjSimpleTense[] {
   const owned = new Set(badges.map((b) => b.id));
-  const unlocked: ConjTense[] = [];
+  const unlocked: ConjSimpleTense[] = [];
   // Ordre d'introduction des temps : présent → imparfait → futur (§6.2).
   for (const tense of CONJ_TENSES) {
     unlocked.push(tense);
@@ -139,31 +151,55 @@ export function isConjLevel2Unlocked(badges: Badge[]): boolean {
   return CONJ_TENSES.every((tense) => owned.has(CONJ_TENSE_BADGE_ID[tense]));
 }
 
+/** Les badges du niveau 2 : ses trois verbes et le 2e groupe. */
+const CONJ_LEVEL2_BADGE_IDS: readonly string[] = [
+  CONJ_GROUP2_BADGE_ID,
+  ...CONJ_LEVEL2_VERBS.map(conjVerbBadgeId),
+];
+
+/**
+ * Le niveau 3 est-il ouvert ? Tous les badges du niveau 2, sur le même principe
+ * (specs §15.7). Le niveau 2 lui-même doit l'être : ses badges ne se gagnent pas
+ * sans lui, mais un profil importé n'a pas à le prouver.
+ */
+export function isConjLevel3Unlocked(badges: Badge[]): boolean {
+  const owned = new Set(badges.map((b) => b.id));
+  return isConjLevel2Unlocked(badges) && CONJ_LEVEL2_BADGE_IDS.every((id) => owned.has(id));
+}
+
+/** Le niveau en cours : le dernier ouvert. */
+export function conjOpenLevel(badges: Badge[]): ConjLevel {
+  if (isConjLevel3Unlocked(badges)) return 3;
+  return isConjLevel2Unlocked(badges) ? 2 : 1;
+}
+
 /** Tout ce que la composition lit d'un profil. */
 export type ConjProfile = Pick<UserProfile, 'conjFacts' | 'badges'>;
 
 /**
- * Les faits du profil, complétés de ceux du niveau 2 s'il est ouvert. Rend le
- * même tableau quand il n'y a rien à ajouter : une matière jamais ouverte reste
+ * Les faits du profil, complétés de ceux des niveaux ouverts. Rend le même
+ * tableau quand il n'y a rien à ajouter : une matière jamais ouverte reste
  * absente du profil (cf. lib/storage), un profil à jour n'est pas recopié.
  */
-export function withConjLevel2Facts(profile: ConjProfile): ConjFact[] | undefined {
+export function withUnlockedConjFacts(profile: ConjProfile): ConjFact[] | undefined {
   const facts = profile.conjFacts;
-  if (!facts || !isConjLevel2Unlocked(profile.badges)) return facts;
+  const open = conjOpenLevel(profile.badges);
+  if (!facts || open === 1) return facts;
   const known = new Set(facts.map((f) => f.key));
-  const missing = conjFactDefsOfLevel(2).filter((def) => !known.has(def.key));
+  const missing = conjFactDefs().filter((def) => def.level > 1 && def.level <= open && !known.has(def.key));
   return missing.length > 0 ? [...facts, ...missing.map(createConjFact)] : facts;
 }
 
-/** Niveau 2 ouvert et encore jamais commencé : la pastille de la tuile d'accueil. */
+/** Niveau ouvert et encore jamais commencé : la pastille de la tuile d'accueil. */
 export function hasNewConjLevel(profile: ConjProfile): boolean {
-  if (!isConjLevel2Unlocked(profile.badges)) return false;
-  return !conjFactsOfLevel(profile.conjFacts ?? [], 2).some((f) => f.introduced);
+  const open = conjOpenLevel(profile.badges);
+  if (open === 1) return false;
+  return !conjFactsOfLevel(profile.conjFacts ?? [], open).some((f) => f.introduced);
 }
 
 // --- Ordre d'introduction à l'intérieur d'un temps --------------------------
 
-const TENSE_RANK: Record<ConjTense, number> = { present: 0, imparfait: 1, futur: 2 };
+const TENSE_RANK: Record<ConjSimpleTense, number> = { present: 0, imparfait: 1, futur: 2 };
 const KIND_RANK = { ending: 0, stem: 1, irregular: 2 } as const;
 
 function personRank(person: ConjPerson): number {
@@ -182,8 +218,13 @@ function verbRank(verb: string | null): number {
  * RÈGLES avant les formes stockées (on enseigne la régularité d'abord, les
  * exceptions ensuite), puis les verbes par fréquence, puis les personnes dans
  * l'ordre de la conjugaison. Équivalent de `vanDeWalleStage` côté maths.
+ *
+ * Le niveau 3 suit l'ordre de son inventaire, écrit à la main : ses participes
+ * ne se rangent ni par personne ni par temps, et l'infinitif en -er doit venir
+ * tôt, juste après les deux règles et les deux auxiliaires.
  */
 export function conjIntroRank(def: ConjFactDef): number {
+  if (!isConjSimpleTense(def.tense)) return 10000 + conjFactDefs().indexOf(def);
   return (
     TENSE_RANK[def.tense] * 1000 +
     KIND_RANK[def.kind] * 100 +
@@ -290,9 +331,10 @@ export function composeConjSession(profile: ConjProfile, now: string): ConjSessi
   const unlocked = new Set(unlockedTenses);
   // Temps ACTIF du jour : le dernier temps débloqué (§6.2, « un seul bouton »).
   const active = unlockedTenses[unlockedTenses.length - 1];
-  // Niveau 2 ouvert : c'est lui le travail du jour, tout le niveau 1 devient de
-  // l'entretien, plafonné comme celui des temps précédents (specs §15.7).
-  const hasLevel2 = isConjLevel2Unlocked(profile.badges);
+  // Niveau 2 ou 3 ouvert : c'est lui le travail du jour, les niveaux d'avant
+  // deviennent de l'entretien, plafonné comme celui des temps précédents (specs
+  // §15.7).
+  const level = conjOpenLevel(profile.badges);
 
   // Intros choisies AVANT les révisions (même raison que sessionComposer : les
   // révisions saturent sinon le budget et affament l'introduction).
@@ -302,14 +344,15 @@ export function composeConjSession(profile: ConjProfile, now: string): ConjSessi
 
   const newFacts: ConjFact[] = [];
   // Mesuré sur le seul niveau en cours, comme en maths : la fin de parcours est le
-  // dernier cinquième de CE jeu de faits, pas des 86.
-  const introBudget = newFactBudget(hasLevel2 ? conjFactsOfLevel(facts, 2) : facts, today, CONJ_MAX_NEW_FACTS);
+  // dernier cinquième de CE jeu de faits, pas de tout l'inventaire.
+  const introBudget = newFactBudget(level > 1 ? conjFactsOfLevel(facts, level) : facts, today, CONJ_MAX_NEW_FACTS);
   if (introBudget > 0) {
     const candidates = facts
       .filter((f) => !f.introduced)
       .map((f) => ({ fact: f, def: conjFactDef(f.key) }))
       .filter((c): c is { fact: ConjFact; def: ConjFactDef } => !!c.def)
-      .filter((c) => unlocked.has(c.def.tense))
+      // Un fait d'un niveau suivant n'est dans le profil que si ce niveau est ouvert.
+      .filter((c) => !isConjSimpleTense(c.def.tense) || unlocked.has(c.def.tense))
       .sort((a, b) => conjIntroRank(a.def) - conjIntroRank(b.def));
 
     for (const { fact, def } of candidates) {
@@ -339,15 +382,15 @@ export function composeConjSession(profile: ConjProfile, now: string): ConjSessi
     if (selected.length >= reviewBudget) break;
     const def = conjFactDef(fact.key);
     if (!def) continue;
-    const isMaintenance = hasLevel2 ? def.level === 1 : def.tense !== active;
+    const isMaintenance = level > 1 ? def.level < level : def.tense !== active;
     if (isMaintenance && maintenance >= CONJ_MAINTENANCE_CAP) continue;
     if (!conjCoexistsWithAll(fact, newFacts, selected)) continue;
     selected.push(fact);
     if (isMaintenance) maintenance++;
   }
 
-  // Contraste futur -ai / imparfait -ais (§3.4) : une fois les deux faits
-  // consolidés, l'un retenu appelle l'autre, posé juste après lui — c'est ce
+  // Contraste futur -ai / imparfait -ais, ou participe -é / infinitif -er
+  // (§3.4) : une fois les deux faits consolidés, l'un retenu appelle l'autre, posé juste après lui — c'est ce
   // voisinage qui construit la discrimination. En bonus : le partenaire n'a
   // pas été retenu (pas dû, ou écarté par le plafond d'entretien), la séance
   // ne touche pas à son calendrier.
@@ -391,36 +434,39 @@ export function composeConjSession(profile: ConjProfile, now: string): ConjSessi
   const bonusQuestions = [...contrastFacts, ...bonusFacts].map((fact) =>
     makeQuestion(fact, conjCarrierIndex(fact), { isBonusReview: true }),
   );
-  const [x, y] = CONJ_CONTRAST_PAIR;
   const all = [...reviewQuestions, ...bonusQuestions];
-  const pair = [x, y].map((key) => all.find((q) => q.fact.key === key));
-  const hasPair = pair.every(Boolean);
-  const outsidePair = (q: ConjSessionQuestion) => !hasPair || !pair.includes(q);
+  // Une seule paire posée d'un bloc par séance : la première complète.
+  const pair = CONJ_CONTRAST_PAIRS.map((keys) =>
+    keys.flatMap((key) => all.find((q) => q.fact.key === key) ?? []),
+  ).find((found) => found.length === 2);
 
   const questions = [
     ...intros,
-    ...interleaveOrder(all.filter(outsidePair), conjQuestionConflict, intros.at(-1)),
+    ...interleaveOrder(all.filter((q) => !pair?.includes(q)), conjQuestionConflict, intros.at(-1)),
   ];
-  if (!hasPair) return questions;
+  if (!pair) return questions;
   // Le fait dû d'abord, son partenaire de contraste juste après.
-  const unit = (pair as ConjSessionQuestion[]).sort((a, b) => Number(a.isBonusReview) - Number(b.isBonusReview));
+  const unit = pair.sort((a, b) => Number(a.isBonusReview) - Number(b.isBonusReview));
   return placeContrastPair(questions, unit, intros.length);
 }
 
 /**
- * Le partenaire de contraste à ajouter à la séance : l'un des deux faits de la
- * paire futur/imparfait est retenu, l'autre non, et les deux sont consolidés.
+ * Le partenaire de contraste à ajouter à la séance : l'un des deux faits d'une
+ * paire de contraste est retenu, l'autre non, et les deux sont consolidés. Un
+ * seul par séance, celui de la première paire dans ce cas.
  */
 function contrastPartner(facts: ConjFact[], selected: ConjFact[], newFacts: ConjFact[]): ConjFact | null {
-  const [x, y] = CONJ_CONTRAST_PAIR;
-  const fx = facts.find((f) => f.key === x);
-  const fy = facts.find((f) => f.key === y);
-  // Adjacence permise ⇔ paire consolidée (canConjBeAdjacent).
-  if (!fx?.introduced || !fy?.introduced || !canConjBeAdjacent(fx, fy)) return null;
-  const hasX = selected.some((f) => f.key === x);
-  if (hasX === selected.some((f) => f.key === y)) return null;
-  const partner = hasX ? fy : fx;
-  return conjCoexistsWithAll(partner, newFacts, selected) ? partner : null;
+  for (const [x, y] of CONJ_CONTRAST_PAIRS) {
+    const fx = facts.find((f) => f.key === x);
+    const fy = facts.find((f) => f.key === y);
+    // Adjacence permise ⇔ paire consolidée (canConjBeAdjacent).
+    if (!fx?.introduced || !fy?.introduced || !canConjBeAdjacent(fx, fy)) continue;
+    const hasX = selected.some((f) => f.key === x);
+    if (hasX === selected.some((f) => f.key === y)) continue;
+    const partner = hasX ? fy : fx;
+    if (conjCoexistsWithAll(partner, newFacts, selected)) return partner;
+  }
+  return null;
 }
 
 /**
@@ -499,6 +545,8 @@ export interface ConjJudgement {
  * terminaison -es du présent 1er groupe : rien à blâmer d'autre que le fait).
  */
 export function conjEndingFactKeyFor(view: ConjQuestionView): string | null {
+  // Un participe n'a pas de terminaison de personne : rien d'autre à blâmer.
+  if (!isConjSimpleTense(view.def.tense)) return null;
   const prefix =
     view.def.tense === 'present' ? 'pres-g1' : view.def.tense === 'imparfait' ? 'imp' : 'fut';
   const def = conjFactDef(`${prefix}-${view.person}`);

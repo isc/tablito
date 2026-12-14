@@ -8,9 +8,13 @@ import {
 } from './conjugationFacts';
 import {
   CONJ_RULES,
+  E_OU_ER_RULE,
   FINIR_RULE,
   FUTUR_RULE,
   IMPARFAIT_RULE,
+  LETTRE_MUETTE_RULE,
+  PARTICIPES_U_RULE,
+  PASSE_COMPOSE_RULE,
   PERSON_MARKS,
   POUVOIR_VOULOIR_RULE,
   PRENDRE_RULE,
@@ -31,6 +35,15 @@ import {
  * pas la règle générale du temps.
  */
 export function getConjStrategy(view: ConjQuestionView): ConjStrategy {
+  // Niveau 3 : la règle se lit dans la fin du mot, pas dans le verbe (« pu » n'a
+  // rien à voir avec la règle de pouvoir au présent).
+  if (view.def.level === 3) {
+    if (view.def.tense === 'infinitif') return E_OU_ER_RULE;
+    const mark = view.segment[1];
+    if (mark === 'u') return PARTICIPES_U_RULE;
+    if (mark === 't' || mark === 's') return LETTRE_MUETTE_RULE;
+    return PASSE_COMPOSE_RULE;
+  }
   // Niveau 2 : chaque famille a sa règle, à tous les temps qu'elle couvre.
   if (isConjGroup2Def(view.def)) return FINIR_RULE;
   if (view.def.verb === 'pouvoir' || view.def.verb === 'vouloir') return POUVOIR_VOULOIR_RULE;

@@ -9,6 +9,12 @@ import type { ChangelogEntry } from '../lib/changelog';
 
 const fr: ChangelogEntry[] = [
   {
+    date: '2026-12-13',
+    items: [
+      "Conjugaison\u00a0: un troisième niveau, le passé composé, s'ouvre une fois le niveau\u00a02 maîtrisé. L'auxiliaire est affiché, votre enfant écrit le participe («\u00a0j'ai fait\u00a0», «\u00a0il est venu\u00a0»)\u00a0: 20 nouvelles formes, dont le piège «\u00a0é ou er\u00a0?\u00a0» («\u00a0il a chanté\u00a0» / «\u00a0il va chanter\u00a0»), quatre nouvelles règles, une nouvelle image mystère et deux badges.",
+    ],
+  },
+  {
     date: '2026-11-29',
     items: [
       "Espace parent → Son parcours\u00a0: les progrès de votre enfant depuis ses débuts, mois par mois et matière par matière. La part de bonnes réponses et le temps d'une bonne réponse, d'où il est parti à où il en est («\u00a077\u00a0% → 90\u00a0%\u00a0»), en courbes et en chiffres. Tablito garde désormais le bilan de chaque séance, sans limite\u00a0; les mois d'avant cette mise à jour sont reconstitués à partir de ce que l'appareil avait encore.",
@@ -311,6 +317,12 @@ const fr: ChangelogEntry[] = [
 ];
 
 const en: ChangelogEntry[] = [
+  {
+    date: '2026-12-13',
+    items: [
+      'Conjugation: a third level, the passé composé, opens once level 2 is mastered. The auxiliary is shown and your child writes the past participle (“j’ai fait”, “il est venu”): 20 new forms, including the “é or er?” trap (“il a chanté” / “il va chanter”), four new rules, a new mystery picture and two badges.',
+    ],
+  },
   {
     date: '2026-11-29',
     items: [

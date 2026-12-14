@@ -1,5 +1,5 @@
 import type { BoxLevel } from '../types';
-import { conjFactDef, type ConjFactDef } from './conjugationFacts';
+import { conjFactDef, isConjSimpleTense, type ConjFactDef } from './conjugationFacts';
 
 // === Interférences de la conjugaison (spec Verbito §3.4) ===
 //
@@ -29,6 +29,11 @@ export const CONJ_INTRO_SPACING_DAYS = 2;
  *   homophones par verbe ; peuvent / veulent ; prends / prend et finis / finit,
  *   homophones comme tu es / il est ; les radicaux du futur à double consonne ou
  *   en -dr : pourr- / voudr- / verr- / viendr- ;
+ * - niveau 3 : fini / finis / finit ; fait / fais et dit / dis, le participe
+ *   contre le présent qui s'entend pareil ; dit / écrit / pris / mis, quatre
+ *   participes en [i] dont la lettre muette est un t ou un s ; été / ét-, le
+ *   participe contre le radical de l'imparfait. Un fait peut appartenir à
+ *   plusieurs groupes (dit) ;
  * - le groupe vous → -ez est traité à part (cf. `ezRole`) : il oppose trois
  *   formes à une RÈGLE, pas trois clés à trois clés.
  */
@@ -40,16 +45,26 @@ export const CONJ_INTERFERENCE_GROUPS: readonly (readonly string[])[] = [
   ['pres-prendre-jetu', 'pres-prendre-il'],
   ['pres-g2-tu', 'pres-g2-il'],
   ['fut-pouvoir', 'fut-vouloir', 'fut-voir', 'fut-venir'],
+  ['pc-g2', 'pres-g2-je'],
+  ['pc-g2', 'pres-g2-tu'],
+  ['pc-g2', 'pres-g2-il'],
+  ['pc-faire', 'pres-faire-jetu'],
+  ['pc-dire', 'pres-dire-jetu'],
+  ['pc-dire', 'pc-ecrire', 'pc-prendre', 'pc-mettre'],
+  ['pc-etre', 'imp-etre'],
 ];
 
 /**
- * L'interférence inter-temps majeure (§3.4) : futur -ai / imparfait -ais à la
- * 1re personne. Traitée à part car son statut s'INVERSE avec la consolidation :
- * proscrite en phase d'apprentissage, puis délibérément entrelacée une fois les
- * deux faits en boîte ≥ 3 — c'est l'entrelacement qui construit la
- * discrimination (Rohrer & Taylor 2007).
+ * Les paires de contraste (§3.4) : futur -ai / imparfait -ais à la 1re personne,
+ * l'interférence inter-temps majeure, et au niveau 3 le participe en -é contre
+ * l'infinitif en -er. Traitées à part car leur statut s'INVERSE avec la
+ * consolidation : proscrites en phase d'apprentissage, puis délibérément
+ * entrelacées une fois les deux faits en boîte ≥ 3 — c'est l'entrelacement qui
+ * construit la discrimination (Rohrer & Taylor 2007).
  */
-export const CONJ_CONTRAST_PAIR: readonly [string, string] = ['fut-je', 'imp-je'];
+export const CONJ_E_ER_PAIR: readonly [string, string] = ['pc-g1', 'pc-inf'];
+
+export const CONJ_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [['fut-je', 'imp-je'], CONJ_E_ER_PAIR];
 
 /**
  * Rôle d'un fait vis-à-vis de la règle « vous → -ez » :
@@ -62,7 +77,8 @@ export const CONJ_CONTRAST_PAIR: readonly [string, string] = ['fut-je', 'imp-je'
  *                 conflit : c'est une marque distincte).
  */
 export function ezRole(def: ConjFactDef): 'regular' | 'exception' | 'none' {
-  if (!def.persons.includes('vous')) return 'none';
+  // Un participe ne porte pas de marque de personne (« vous avez fait »).
+  if (!def.persons.includes('vous') || !isConjSimpleTense(def.tense)) return 'none';
   if (def.kind === 'ending') return def.ending === 'ez' || def.ending === 'issez' ? 'regular' : 'none';
   if (def.kind === 'stem') return 'regular'; // radical + terminaison régulière -ez
   const mark = def.segment?.[1] ?? '';
@@ -70,10 +86,15 @@ export function ezRole(def: ConjFactDef): 'regular' | 'exception' | 'none' {
   return 'exception';
 }
 
-const GROUP_OF = new Map<string, number>();
-CONJ_INTERFERENCE_GROUPS.forEach((group, i) => {
-  for (const key of group) GROUP_OF.set(key, i);
-});
+/** Pour chaque fait, ceux qui partagent un groupe avec lui. */
+const CONFUSABLE_WITH = new Map<string, Set<string>>();
+for (const group of CONJ_INTERFERENCE_GROUPS) {
+  for (const key of group) {
+    const others = CONFUSABLE_WITH.get(key) ?? new Set<string>();
+    for (const other of group) if (other !== key) others.add(other);
+    CONFUSABLE_WITH.set(key, others);
+  }
+}
 
 /**
  * Les deux faits sont-ils en interférence ? Prédicat symétrique, faux sur un
@@ -82,8 +103,7 @@ CONJ_INTERFERENCE_GROUPS.forEach((group, i) => {
 export function conjFactsInterfere(a: ConjFactDef, b: ConjFactDef): boolean {
   if (a.key === b.key) return false;
 
-  const groupA = GROUP_OF.get(a.key);
-  if (groupA !== undefined && groupA === GROUP_OF.get(b.key)) return true;
+  if (CONFUSABLE_WITH.get(a.key)?.has(b.key)) return true;
 
   const roleA = ezRole(a);
   const roleB = ezRole(b);
@@ -103,10 +123,9 @@ export function conjKeysInterfere(a: string, b: string): boolean {
   return conjFactsInterfere(defA, defB);
 }
 
-/** La paire futur -ai / imparfait -ais (§3.4), dans un sens ou dans l'autre. */
+/** Une paire de contraste (§3.4), dans un sens ou dans l'autre. */
 export function isConjContrastPair(a: { key: string }, b: { key: string }): boolean {
-  const [x, y] = CONJ_CONTRAST_PAIR;
-  return (a.key === x && b.key === y) || (a.key === y && b.key === x);
+  return CONJ_CONTRAST_PAIRS.some(([x, y]) => (a.key === x && b.key === y) || (a.key === y && b.key === x));
 }
 
 /**
@@ -128,8 +147,8 @@ export function canConjCoexist(
  * Deux faits peuvent-ils être posés l'un JUSTE APRÈS l'autre ?
  *
  * Plus strict que la cohabitation : même consolidés, deux faits confusibles
- * restent séparés dans la série — SAUF la paire de contraste futur/imparfait,
- * dont l'adjacence est précisément l'objectif une fois les deux en boîte ≥ 3
+ * restent séparés dans la série — SAUF une paire de contraste (futur/imparfait,
+ * é/er), dont l'adjacence est précisément l'objectif une fois les deux en boîte ≥ 3
  * (le composeur la rapproche alors délibérément, cf. placeContrastPair).
  */
 export function canConjBeAdjacent(

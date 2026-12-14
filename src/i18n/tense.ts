@@ -14,10 +14,10 @@ import type { Lang } from './lang';
 import type { ConjTense } from '../types';
 
 export const TENSE_NAMES: Record<Lang, Record<ConjTense, string>> = {
-  fr: { present: 'présent', imparfait: 'imparfait', futur: 'futur' },
+  fr: { present: 'présent', imparfait: 'imparfait', futur: 'futur', passe: 'passé composé', infinitif: 'infinitif' },
   // La matière est fr-only : cette ligne existe pour que la table reste totale
   // (les badges de conjugaison sont masqués quand l'interface est en anglais).
-  en: { present: 'present', imparfait: 'imperfect', futur: 'future' },
+  en: { present: 'present', imparfait: 'imperfect', futur: 'future', passe: 'perfect', infinitif: 'infinitive' },
 };
 
 // Le nom d'un temps en français avec son article, élidé devant voyelle et
