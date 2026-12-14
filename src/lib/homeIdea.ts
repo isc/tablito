@@ -6,6 +6,7 @@ import { irrVerbDef, type IrrFamily } from './irregularVerbs';
 import { getDivisionStrategy } from './divisionStrategies';
 import { introRemainder } from './remainderFacts';
 import { getRemainderStrategy } from './remainderStrategies';
+import { getExtendedStrategy } from './extendedStrategies';
 import { getStrategy } from './strategies';
 
 // Une idée pour aider l'enfant à la maison, tirée du fait qui lui résiste le
@@ -49,6 +50,10 @@ export function homeIdea(fact: HardFact): HomeIdea | null {
       // l'enfant a déjà vus.
       const strategy = getRemainderStrategy({ fact, remainder: introRemainder(fact.divisor) });
       return { kind: 'strategy', title: strategy.title, example: strategy.intro };
+    }
+    case 'ext': {
+      const strategy = getExtendedStrategy({ fact, form: 'mult' });
+      return { kind: 'strategy', title: strategy.title, example: `${strategy.intro} ${strategy.pivot}.` };
     }
     case 'irr': {
       const def = irrVerbDef(fact.key);

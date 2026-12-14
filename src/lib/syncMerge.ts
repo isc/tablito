@@ -37,6 +37,7 @@ import { mergeJourneys } from './journey';
 import { LAST_SESSION_DATE_FIELD } from './hardestFacts';
 import { ATTEMPT_HISTORY_CAP } from './leitner';
 import { getRemainderFactKey } from './remainderFacts';
+import { getExtendedFactKey } from './extendedFacts';
 import { SESSION_HISTORY_CAP } from './storage';
 import { applyStreakUpdate } from './streak';
 import { isActivePlayer } from './watchStore';
@@ -315,6 +316,9 @@ export function mergeProfiles(local: UserProfile, remote: UserProfile, base: Syn
     ),
     remainderFacts: mergeFacts(local.remainderFacts, remote.remainderFacts, (f) =>
       getRemainderFactKey(f.divisor, f.quotient),
+    ),
+    extendedFacts: mergeFacts(local.extendedFacts, remote.extendedFacts, (f) =>
+      getExtendedFactKey(f.factor, f.tens),
     ),
     conjFacts: mergeFacts(local.conjFacts, remote.conjFacts, (f) => f.key),
     irrFacts: mergeFacts(local.irrFacts, remote.irrFacts, (f) => f.key),

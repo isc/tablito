@@ -68,6 +68,25 @@ export interface RemainderFact {
   introducedAt?: string;
 }
 
+// === Niveau 4 — tables étendues aux dizaines (cf. specs §12bis) ===
+// La case (factor, tens) porte le produit d'un chiffre par un nombre entier de
+// dizaines : (7, 8) est « 7 × 80 = 560 ». Elle se pose sous deux formes, tirées
+// au sort à chaque présentation (la forme vit sur la question, jamais ici) :
+// la multiplication (7 × 80 ou 80 × 7) et la division (560 ÷ 7 = 80).
+// 64 cases, non commutatives comme la division : (7, 8) et (8, 7) partagent le
+// produit 560 mais pas leur division (560 ÷ 7 = 80, 560 ÷ 8 = 70).
+export interface ExtendedFact {
+  factor: number;     // le chiffre (2-9) : multiplicateur, et diviseur de la forme ÷
+  tens: number;       // le nombre de dizaines (2-9) : l'autre facteur vaut tens × 10
+  box: 1 | 2 | 3 | 4 | 5;
+  lastSeen: string;    // ISO date
+  nextDue: string;     // ISO date
+  history: Attempt[];
+  introduced: boolean;
+  // Comme DivisionFact : ne sert qu'au plafond journalier des intros.
+  introducedAt?: string;
+}
+
 // === Matière conjugaison (cf. spec Verbito) ===
 // La conjugaison n'est PAS un niveau empilé sur les maths : c'est une MATIÈRE
 // séparée (séance propre, image mystère propre, badges propres ; seule la
@@ -196,6 +215,7 @@ export const MYSTERY_THEME_FIELDS = [
   'mysteryTheme',
   'divisionMysteryTheme',
   'remainderMysteryTheme',
+  'extendedMysteryTheme',
   'conjMysteryTheme',
   'conj2MysteryTheme',
   'conj3MysteryTheme',
@@ -276,6 +296,10 @@ export interface UserProfile {
   remainderFacts?: RemainderFact[];
   // Image mystère dédiée au niveau 3 (specs §12.6), distincte des deux autres.
   remainderMysteryTheme?: MysteryTheme;
+  // === Niveau 4 — tables étendues (cf. specs §12bis). Optionnels, backfillés. ===
+  extendedFacts?: ExtendedFact[];
+  // Image mystère dédiée au niveau 4, distincte de toutes les autres.
+  extendedMysteryTheme?: MysteryTheme;
   // === Matière conjugaison (cf. spec Verbito). Optionnels : absents des
   // profils antérieurs, backfillés par normalizeProfile au chargement. ===
   // Les faits de conjugaison : les 63 du niveau 1 (cf. createInitialConjFacts),
@@ -372,6 +396,14 @@ export const REMAINDER_FAST_THRESHOLD_MS: Record<'keypad' | 'voice', number> = {
   voice: 6000,
 };
 
+// Niveau 4 — tables étendues : une récupération (le fait de table) puis une
+// transformation (les dizaines), et une réponse de deux ou trois chiffres
+// (specs §12bis.7). +1 s sur les seuils de la division exacte.
+export const EXTENDED_FAST_THRESHOLD_MS: Record<'keypad' | 'voice', number> = {
+  keypad: 7000,
+  voice: 5000,
+};
+
 // Matière conjugaison — seuil de rapidité (spec §4.5). Contrairement aux maths,
 // le seuil n'est pas une constante : la réponse n'est pas un nombre de 1-2
 // chiffres tapé sur un pavé numérique mais une chaîne de 1 à 8 caractères
@@ -447,6 +479,33 @@ export function remainderDividend(q: {
   return q.fact.divisor * q.fact.quotient + q.remainder;
 }
 
+// Question du niveau 4 (specs §12bis.2). La forme est tirée à la composition :
+// 'mult' pose « factor × tens0 » (ou « tens0 × factor » si `swapped`), 'div'
+// pose « produit ÷ factor » et attend tens0.
+export type ExtendedForm = 'mult' | 'div';
+
+export interface ExtendedSessionQuestion {
+  fact: ExtendedFact;
+  form: ExtendedForm;
+  swapped: boolean;
+  isIntroduction: boolean;
+  isRetry: boolean;
+  isBonusReview: boolean;
+}
+
+/** Produit d'une case du niveau 4 : 7 × 80 = 560. */
+export function extendedProduct(fact: Pick<ExtendedFact, 'factor' | 'tens'>): number {
+  return fact.factor * fact.tens * 10;
+}
+
+/** Réponse attendue : le produit en multiplication, les dizaines en division. */
+export function extendedAnswer(q: {
+  fact: Pick<ExtendedFact, 'factor' | 'tens'>;
+  form: ExtendedForm;
+}): number {
+  return q.form === 'mult' ? extendedProduct(q.fact) : q.fact.tens * 10;
+}
+
 // Élément d'une séance mixte (specs §11.6, §12.3) : après déblocage, la séance
 // du jour est le niveau actif (division, puis division avec reste) mais peut
 // intégrer des révisions d'entretien des niveaux précédents, entrelacées. Le
@@ -470,12 +529,13 @@ export interface ConjSessionQuestion {
  * conjugaison. Un seul alias plutôt que l'union recopiée à chaque écran qui
  * pilote un sélecteur d'opération (récap, images, espace parent, logs).
  */
-export type FactKind = 'mult' | 'div' | 'rem' | 'conj' | 'irr';
+export type FactKind = 'mult' | 'div' | 'rem' | 'ext' | 'conj' | 'irr';
 
 export type SessionItem =
   | ({ kind: 'mult' } & SessionQuestion)
   | ({ kind: 'div' } & DivisionSessionQuestion)
-  | ({ kind: 'rem' } & RemainderSessionQuestion);
+  | ({ kind: 'rem' } & RemainderSessionQuestion)
+  | ({ kind: 'ext' } & ExtendedSessionQuestion);
 
 // Variante conjugaison de la même famille de discriminants `kind` — c'est elle
 // que l'écran de séance unifié rendra pour une séance de conjugaison.
@@ -547,6 +607,10 @@ export interface SessionQuestionLog {
   // quotient répondu.
   remainder?: number;
   answeredRemainder?: number | null;
+  // Niveau 4 uniquement : forme posée (a = chiffre, b = dizaines de la case).
+  // Aucun écran ne la lit : elle sert à voir, dans un profil joint à un avis,
+  // si c'est la multiplication ou la division d'une case qui coince.
+  form?: ExtendedForm;
   isBonusReview: boolean;
   inputMode: 'keypad' | 'voice';
   // « Étoile dorée » : correct ET sous le seuil de rapidité du type de question
@@ -632,6 +696,11 @@ export const BADGE_IDS = {
   REM_PREMIERE_MAITRISE: 'rem-premiere-maitrise',
   REM_TABLE_PREFIX: 'rem-table-',
   REM_GENIE: 'rem-genie',
+  // Niveau 4 — tables étendues (cf. specs §12bis). Masqués tant que le niveau
+  // n'est pas débloqué (cf. isExtendedUnlocked).
+  EXT_PREMIERE_MAITRISE: 'ext-premiere-maitrise',
+  EXT_TABLE_PREFIX: 'ext-table-',
+  EXT_GENIE: 'ext-genie',
   // Matière conjugaison (spec Verbito §7.2) : 3 badges de temps + 7 badges de
   // verbe irrégulier. Masqués tant que la matière n'a pas été ouverte (et
   // toujours en anglais, la matière étant fr-only). Les identifiants complets

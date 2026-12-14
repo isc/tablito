@@ -17,7 +17,7 @@ import { useJourneyStrings } from '../i18n/journey';
 import { kindNames, subjectTitles, useParentDashboardStrings } from '../i18n/parent';
 
 const SECTIONS: ReadonlyArray<{ subject: Subject; kinds: readonly FactKind[] }> = [
-  { subject: 'math', kinds: ['mult', 'div', 'rem'] },
+  { subject: 'math', kinds: ['mult', 'div', 'rem', 'ext'] },
   { subject: 'conj', kinds: ['conj'] },
   { subject: 'irr', kinds: ['irr'] },
 ];

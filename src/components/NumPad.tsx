@@ -6,14 +6,20 @@ import { useNumPadStrings } from '../i18n/session';
  * par « OK », même à 2 chiffres (specs §3.3) : une faute de frappe s'efface,
  * et le geste est le même en multiplication qu'en division.
  */
-const MAX_DIGITS = 2;
+const DEFAULT_MAX_DIGITS = 2;
 
 interface NumPadProps {
   onSubmit: (value: number) => void;
   disabled?: boolean;
+  /** 3 au niveau 4, dont les produits vont jusqu'à 810 (specs §12bis.5). */
+  maxDigits?: number;
 }
 
-export default function NumPad({ onSubmit, disabled = false }: NumPadProps) {
+export default function NumPad({
+  onSubmit,
+  disabled = false,
+  maxDigits = DEFAULT_MAX_DIGITS,
+}: NumPadProps) {
   const t = useNumPadStrings();
   // `input` est miroré dans `inputRef` pour éviter les closures stales :
   // sous Preact, deux pressions clavier rapides peuvent voir la même closure
@@ -42,10 +48,10 @@ export default function NumPad({ onSubmit, disabled = false }: NumPadProps) {
 
   const handleDigit = useCallback(
     (digit: number) => {
-      if (disabled || inputRef.current.length >= MAX_DIGITS) return;
+      if (disabled || inputRef.current.length >= maxDigits) return;
       setInputBoth(inputRef.current + digit.toString());
     },
-    [disabled, setInputBoth],
+    [disabled, maxDigits, setInputBoth],
   );
 
   const handleBackspace = useCallback(() => {

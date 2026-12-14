@@ -5,6 +5,7 @@ import type {
   MultiFact,
   DivisionFact,
   RemainderFact,
+  ExtendedFact,
   ConjFact,
   ConjSimpleTense,
   FactKind,
@@ -86,8 +87,7 @@ const NUM_REM_TABLE_BADGES = 8;
  * que hasAllTableBadges pour le déblocage du niveau 2.
  */
 export function hasAllDivisionTableBadges(profile: UserProfile): boolean {
-  const badges = profile.badges.filter((b) => b.id.startsWith(BADGE_IDS.DIV_TABLE_PREFIX));
-  return badges.length === NUM_DIV_TABLE_BADGES;
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.DIV_TABLE_PREFIX, NUM_DIV_TABLE_BADGES);
 }
 
 /**
@@ -102,6 +102,22 @@ export function hasAllDivisionTableBadges(profile: UserProfile): boolean {
 export function isRemainderUnlocked(profile: UserProfile): boolean {
   return hasAllDivisionTableBadges(profile);
 }
+
+// Cases du niveau 4 d'une « table » (regroupées par chiffre : 7 × 20 … 7 × 90).
+export function factsForExtendedTable(facts: ExtendedFact[], factor: number): ExtendedFact[] {
+  return facts.filter((f) => f.factor === factor);
+}
+
+/**
+ * Vrai quand le niveau 4 (tables étendues) est débloqué : les 8 badges
+ * « Division avec reste par N », même logique translatée d'un niveau (specs
+ * §12bis.3). « Grand maître de la division » (boîte 5 partout) n'est pas exigé.
+ */
+export function isExtendedUnlocked(profile: UserProfile): boolean {
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.REM_TABLE_PREFIX, NUM_REM_TABLE_BADGES);
+}
+
+const NUM_EXT_TABLE_BADGES = 8;
 
 // === Matière conjugaison (spec Verbito §7.2, §9) ==========================
 //
@@ -170,6 +186,7 @@ export function unlockedMathLevels(profile: UserProfile): MathLevel[] {
     'mult',
     ...(isDivisionUnlocked(profile) ? (['div'] as const) : []),
     ...(isRemainderUnlocked(profile) ? (['rem'] as const) : []),
+    ...(isExtendedUnlocked(profile) ? (['ext'] as const) : []),
   ];
 }
 
@@ -199,39 +216,37 @@ export function factsForTable(facts: MultiFact[], table: number): MultiFact[] {
 const NUM_TABLE_BADGES = 8;
 
 export function getCompletedTables(facts: MultiFact[]): Set<number> {
-  const completed = new Set<number>();
-  for (let t = 2; t <= 9; t++) {
-    const tf = factsForTable(facts, t);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(t);
-    }
-  }
-  return completed;
+  return completedTables(facts, factsForTable);
 }
 
 // Pendant division de getCompletedTables : une « table » de division regroupe
 // les faits d'un même diviseur (÷2, …, ÷9), complète quand tous sont en boîte 5.
 // Alimente la célébration « Tu as maîtrisé les divisions par N ! » du récap.
 export function getCompletedDivisionTables(facts: DivisionFact[]): Set<number> {
-  const completed = new Set<number>();
-  for (let n = 2; n <= 9; n++) {
-    const tf = factsForDivisionTable(facts, n);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(n);
-    }
-  }
-  return completed;
+  return completedTables(facts, factsForDivisionTable);
 }
 
 // Pendant niveau 3 : les zones d'un même diviseur, complètes quand toutes en
 // boîte 5. Alimente la célébration du récap en mode 'rem'.
 export function getCompletedRemainderTables(facts: RemainderFact[]): Set<number> {
+  return completedTables(facts, factsForRemainderTable);
+}
+
+// Pendant niveau 4 : les cases d'un même chiffre, complètes en boîte 5.
+export function getCompletedExtendedTables(facts: ExtendedFact[]): Set<number> {
+  return completedTables(facts, factsForExtendedTable);
+}
+
+// Tables (2 à 9) dont tous les faits sont en boîte 5, selon le regroupement
+// du niveau.
+function completedTables<F extends { box: number }>(
+  facts: F[],
+  tableOf: (facts: F[], n: number) => F[],
+): Set<number> {
   const completed = new Set<number>();
   for (let n = 2; n <= 9; n++) {
-    const tf = factsForRemainderTable(facts, n);
-    if (tf.length > 0 && tf.every((f) => f.box >= 5)) {
-      completed.add(n);
-    }
+    const tf = tableOf(facts, n);
+    if (tf.length > 0 && tf.every((f) => f.box >= 5)) completed.add(n);
   }
   return completed;
 }
@@ -245,8 +260,13 @@ export function getCompletedRemainderTables(facts: RemainderFact[]): Set<number>
  * Sert à la fois au déblocage de la règle bonus ×11 et du niveau 2 division.
  */
 export function hasAllTableBadges(profile: UserProfile): boolean {
-  const tableBadges = profile.badges.filter((b) => b.id.startsWith(BADGE_IDS.TABLE_PREFIX));
-  return tableBadges.length === NUM_TABLE_BADGES;
+  return hasAllBadgesWithPrefix(profile, BADGE_IDS.TABLE_PREFIX, NUM_TABLE_BADGES);
+}
+
+// Les badges « par table » d'un niveau (préfixe commun) sont-ils tous là ?
+// Fonction déclarée (hissée) : les trois déblocages de niveau s'en servent.
+function hasAllBadgesWithPrefix(profile: UserProfile, prefix: string, count: number): boolean {
+  return profile.badges.filter((b) => b.id.startsWith(prefix)).length === count;
 }
 
 export function isRule11Unlocked(profile: UserProfile): boolean {
@@ -496,6 +516,52 @@ function buildRemainderBadgeDefinitions(): BadgeDefinition[] {
   ];
 }
 
+// Badges du niveau 4 — tables étendues (specs §12bis.8). Même logique, masqués
+// tant que le niveau n'est pas débloqué.
+function buildExtendedBadgeDefinitions(): BadgeDefinition[] {
+  const i = getBadgeI18n();
+  const u = i.units;
+  const box5 = (p: UserProfile) => (p.extendedFacts ?? []).filter((f) => f.box === 5).length;
+  return [
+    {
+      id: BADGE_IDS.EXT_PREMIERE_MAITRISE,
+      ...i.extPremiereMaitrise,
+      icon: '🔟',
+      color: 'var(--honey)',
+      progressFor: (p) => ({ current: Math.min(box5(p), 1), target: 1, unitLabel: u.box5 }),
+    },
+    ...Array.from({ length: NUM_EXT_TABLE_BADGES }, (_, idx) => {
+      const n = idx + 2;
+      return {
+        id: `${BADGE_IDS.EXT_TABLE_PREFIX}${n}`,
+        ...i.extTable(n),
+        // « ×N0 » : la table de N passée aux dizaines, même famille que ×N / ÷N.
+        icon: `×${n}0`,
+        color: 'var(--coral)',
+        progressFor: (p: UserProfile) => {
+          const tableFacts = factsForExtendedTable(p.extendedFacts ?? [], n);
+          return {
+            current: tableFacts.filter((f) => f.box >= 4).length,
+            target: tableFacts.length,
+            unitLabel: u.box4plus,
+          };
+        },
+      };
+    }),
+    {
+      id: BADGE_IDS.EXT_GENIE,
+      ...i.extGenie,
+      icon: '🚀',
+      color: 'var(--honey)',
+      progressFor: (p) => ({
+        current: box5(p),
+        target: (p.extendedFacts ?? []).length,
+        unitLabel: u.box5,
+      }),
+    },
+  ];
+}
+
 // Badges de la matière conjugaison (spec §7.2) : 3 badges de temps + 7 badges
 // de verbe irrégulier. Les badges de TEMPS ne sont pas décoratifs — ce sont eux
 // qui débloquent le temps suivant (unlockedConjTenses), et c'est exactement le
@@ -633,6 +699,7 @@ let cachedGeneral: BadgeDefinition[] = [];
 let cachedMult: BadgeDefinition[] = [];
 let cachedDivision: BadgeDefinition[] = [];
 let cachedRemainder: BadgeDefinition[] = [];
+let cachedExtended: BadgeDefinition[] = [];
 let cachedConj: BadgeDefinition[] = [];
 let cachedConjLevel2: BadgeDefinition[] = [];
 let cachedConjLevel3: BadgeDefinition[] = [];
@@ -646,6 +713,7 @@ function ensureCache(): void {
   cachedMult = buildMultBadgeDefinitions();
   cachedDivision = buildDivisionBadgeDefinitions();
   cachedRemainder = buildRemainderBadgeDefinitions();
+  cachedExtended = buildExtendedBadgeDefinitions();
   cachedConj = buildConjBadgeDefinitions();
   cachedConjLevel2 = buildConjLevel2BadgeDefinitions();
   cachedConjLevel3 = buildConjLevel3BadgeDefinitions();
@@ -656,6 +724,7 @@ function ensureCache(): void {
       ...cachedMult,
       ...cachedDivision,
       ...cachedRemainder,
+      ...cachedExtended,
       ...cachedConj,
       ...cachedConjLevel2,
       ...cachedConjLevel3,
@@ -683,6 +752,11 @@ export function getDivisionBadgeDefinitions(): BadgeDefinition[] {
 export function getRemainderBadgeDefinitions(): BadgeDefinition[] {
   ensureCache();
   return cachedRemainder;
+}
+
+export function getExtendedBadgeDefinitions(): BadgeDefinition[] {
+  ensureCache();
+  return cachedExtended;
 }
 
 export function getConjBadgeDefinitions(): BadgeDefinition[] {
@@ -728,6 +802,7 @@ const MATH_LEVEL_BADGES: Record<MathLevel, () => BadgeDefinition[]> = {
   mult: getMultBadgeDefinitions,
   div: getDivisionBadgeDefinitions,
   rem: getRemainderBadgeDefinitions,
+  ext: getExtendedBadgeDefinitions,
 };
 
 /**
@@ -848,6 +923,19 @@ export function checkBadges(
       const tableFacts = factsForRemainderTable(remFacts, n);
       if (tableFacts.length > 0 && tableFacts.every((f) => f.box >= 4)) {
         earn(`${BADGE_IDS.REM_TABLE_PREFIX}${n}`);
+      }
+    }
+  }
+
+  // Niveau 4 — badges des tables étendues. Même garde.
+  const extFacts = profile.extendedFacts;
+  if (extFacts && extFacts.length > 0 && isExtendedUnlocked(profile)) {
+    if (extFacts.some((f) => f.box === 5)) earn(BADGE_IDS.EXT_PREMIERE_MAITRISE);
+    if (extFacts.every((f) => f.box === 5)) earn(BADGE_IDS.EXT_GENIE);
+    for (let n = 2; n <= 9; n++) {
+      const tableFacts = factsForExtendedTable(extFacts, n);
+      if (tableFacts.length > 0 && tableFacts.every((f) => f.box >= 4)) {
+        earn(`${BADGE_IDS.EXT_TABLE_PREFIX}${n}`);
       }
     }
   }

@@ -4,8 +4,9 @@ import type {
   DivisionFact,
   DivisionSessionQuestion,
   RemainderSessionQuestion,
+  ExtendedSessionQuestion,
 } from '../types';
-import { remainderDividend } from '../types';
+import { remainderDividend, extendedProduct } from '../types';
 import { isDue, pickBonusReviewFacts, prioritizeByBoxLevel } from './leitner';
 import {
   selectDivisionQuestions,
@@ -13,10 +14,12 @@ import {
   divisionCoexistsWithAll,
 } from './divisionComposer';
 import { selectRemainderQuestions } from './remainderComposer';
+import { selectExtendedQuestions } from './extendedComposer';
+import { getExtendedFactKey, drawExtendedForm } from './extendedFacts';
 import { randomDisplayOrder, MIN_QUESTIONS } from './sessionComposer';
 import { getFactKey } from './facts';
 import { getRemainderFactKey, drawRemainder } from './remainderFacts';
-import { isRemainderUnlocked } from './badges';
+import { isRemainderUnlocked, isExtendedUnlocked } from './badges';
 import { computeSimilarity } from './similarity';
 import { interleaveOrder } from './utils';
 
@@ -58,21 +61,50 @@ function divItem(fact: DivisionFact, isBonusReview = false): SessionItem {
   return { kind: 'div', fact, isIntroduction: false, isRetry: false, isBonusReview };
 }
 
-function remBonusItem(fact: NonNullable<UserProfile['remainderFacts']>[number]): SessionItem {
+function remItem(
+  fact: NonNullable<UserProfile['remainderFacts']>[number],
+  isBonusReview = false,
+): SessionItem {
   return {
     kind: 'rem',
     fact,
     remainder: drawRemainder(fact.divisor),
     isIntroduction: false,
     isRetry: false,
-    isBonusReview: true,
+    isBonusReview,
   };
 }
 
-function itemTable(item: SessionItem): number {
-  return item.kind === 'mult'
-    ? Math.min(item.displayA, item.displayB)
-    : item.fact.divisor;
+function extItem(
+  fact: NonNullable<UserProfile['extendedFacts']>[number],
+  isBonusReview = false,
+): SessionItem {
+  return {
+    kind: 'ext',
+    fact,
+    ...drawExtendedForm(),
+    isIntroduction: false,
+    isRetry: false,
+    isBonusReview,
+  };
+}
+
+function itemTable(item: Extract<SessionItem, { kind: 'mult' }>): number {
+  return Math.min(item.displayA, item.displayB);
+}
+
+// Paire de chiffres (normalisée) sur laquelle repose une question, quel que
+// soit son niveau : 7×8, 56÷7, la zone (7,8) et 7×80 reposent toutes sur
+// « 7x8 ».
+function anchorKey(item: SessionItem): string {
+  switch (item.kind) {
+    case 'mult':
+      return getFactKey(item.fact.a, item.fact.b);
+    case 'ext':
+      return getFactKey(item.fact.factor, item.fact.tens);
+    default:
+      return getFactKey(item.fact.divisor, item.fact.quotient);
+  }
 }
 
 // Deux éléments à ne pas rendre adjacents. Même type : règles de chaque piste
@@ -95,6 +127,14 @@ function itemConflict(a: SessionItem, b: SessionItem): boolean {
       a.fact.divisor === b.fact.divisor || remainderDividend(a) === remainderDividend(b)
     );
   }
+  // Niveau 4 (§12bis.7) : entre elles, deux cases de même chiffre ou de même
+  // produit (7 × 80 et 8 × 70, dont les divisions se confondent) ; face aux
+  // niveaux précédents, la question qui repose sur le même fait de table (7×8
+  // juste avant 7 × 80 soufflerait la réponse).
+  if (a.kind === 'ext' && b.kind === 'ext') {
+    return a.fact.factor === b.fact.factor || extendedProduct(a.fact) === extendedProduct(b.fact);
+  }
+  if (a.kind === 'ext' || b.kind === 'ext') return anchorKey(a) === anchorKey(b);
   if (a.kind === 'rem') return remCrossConflict(a, b);
   if (b.kind === 'rem') return remCrossConflict(b, a);
   return false;
@@ -124,9 +164,8 @@ function remCrossConflict(
     );
   }
   if (other.kind === 'mult') {
-    // Conflit si c'est le fait ancre de la zone (7×6 juste avant la zone (7,6)) —
-    // getFactKey normalise la paire (min×max) des deux côtés.
-    return getFactKey(other.fact.a, other.fact.b) === getFactKey(rem.fact.divisor, rem.fact.quotient);
+    // Conflit si c'est le fait ancre de la zone (7×6 juste avant la zone (7,6)).
+    return anchorKey(other) === anchorKey(rem);
   }
   return false;
 }
@@ -136,7 +175,9 @@ function remCrossConflict(
  *
  * Principe : le niveau actif est l'activité du jour — division exacte
  * (niveau 2), puis division avec reste dès que ses 8 badges « Divisions
- * par N » sont acquis (niveau 3). On y intègre les faits des niveaux
+ * par N » sont acquis (niveau 3), puis tables étendues aux dizaines (niveau 4,
+ * specs §12bis, où le plafond d'entretien cède jusqu'au plancher : cf.
+ * composeExtendedDaily). On y intègre les faits des niveaux
  * précédents RÉELLEMENT dus en révision (entretien) plutôt que de leur
  * consacrer une séance entière — le niveau actif n'est jamais préempté, et
  * la maintenance n'est jamais en retard. Tous types entrelacés.
@@ -159,6 +200,7 @@ function remCrossConflict(
  */
 export function composeDailySession(profile: UserProfile, now: string): SessionItem[] {
   const today = now.slice(0, 10);
+  if (isExtendedUnlocked(profile)) return composeExtendedDaily(profile, today);
   return isRemainderUnlocked(profile)
     ? composeRemainderDaily(profile, today)
     : composeDivisionDaily(profile, today);
@@ -205,6 +247,30 @@ function composeRemainderDaily(profile: UserProfile, today: string): SessionItem
   return assemble(profile, intros.map(asItem), due.map(asItem), maintenance);
 }
 
+// Niveau 4 actif : tables étendues + entretien des trois niveaux précédents,
+// priorisés ensemble (specs §12bis.6). 164 faits revus tous les 21 jours donnent
+// à eux seuls ~8 dus par jour, plus que le plafond : il reste la règle tant que
+// le niveau actif remplit la séance, et cède jusqu'au plancher quand elle
+// n'atteindrait MIN_QUESTIONS qu'avec des révisions bonus — une révision due,
+// qui fait avancer le calendrier, vaut mieux qu'un bonus qui n'y touche pas.
+function composeExtendedDaily(profile: UserProfile, today: string): SessionItem[] {
+  const isDueNow = (f: { introduced: boolean; nextDue: string }) => f.introduced && isDue(f, today);
+  const dueMaintenance = prioritizeByBoxLevel([
+    ...profile.facts.filter(isDueNow).map((f) => ({ box: f.box, item: multItem(f) })),
+    ...(profile.divisionFacts ?? []).filter(isDueNow).map((f) => ({ box: f.box, item: divItem(f) })),
+    ...(profile.remainderFacts ?? []).filter(isDueNow).map((f) => ({ box: f.box, item: remItem(f) })),
+  ]).map((x) => x.item);
+  const maintenance = dueMaintenance.slice(0, MAX_MAINTENANCE);
+
+  const { intros, due } = selectExtendedQuestions(profile, today, maintenance.length);
+  const asItem = (q: ExtendedSessionQuestion): SessionItem => ({ kind: 'ext', ...q });
+  const deficit = MIN_QUESTIONS - (intros.length + due.length + maintenance.length);
+  if (deficit > 0) {
+    maintenance.push(...dueMaintenance.slice(MAX_MAINTENANCE, MAX_MAINTENANCE + deficit));
+  }
+  return assemble(profile, intros.map(asItem), due.map(asItem), maintenance);
+}
+
 // Tronc commun : révisions dues du niveau actif, entretien, puis padding bonus
 // sous le plancher — l'ordre de préférence de l'entrelacement, fait d'un seul
 // tenant à la suite de la dernière intro (specs §1.3).
@@ -223,10 +289,26 @@ function assemble(
 }
 
 // Révisions bonus pour combler une séance courte : niveau le plus récent
-// d'abord (cohérent avec le niveau en cours), puis les précédents. Exclut les
-// faits déjà présents dans la séance, et toute division au dividende d'une
-// autre division de la séance (§11.6).
+// d'abord (cohérent avec le niveau en cours), puis les précédents
+// (lowerLevelPadding). Exclut les faits déjà présents dans la séance.
 function bonusPadding(profile: UserProfile, used: SessionItem[], count: number): SessionItem[] {
+  const usedExtKeys = new Set(
+    used.flatMap((i) => (i.kind === 'ext' ? [getExtendedFactKey(i.fact.factor, i.fact.tens)] : [])),
+  );
+  const extBonus = isExtendedUnlocked(profile)
+    ? pickBonusReviewFacts(
+        profile.extendedFacts ?? [],
+        (f) => usedExtKeys.has(getExtendedFactKey(f.factor, f.tens)),
+        count,
+      ).map((f) => extItem(f, true))
+    : [];
+  if (extBonus.length >= count) return extBonus;
+  return [...extBonus, ...lowerLevelPadding(profile, used, count - extBonus.length)];
+}
+
+// Bonus des niveaux 1 à 3 : exclut aussi toute division au dividende d'une
+// autre division de la séance (§11.6).
+function lowerLevelPadding(profile: UserProfile, used: SessionItem[], count: number): SessionItem[] {
   const usedRemKeys = new Set(
     used
       .filter((i) => i.kind === 'rem')
@@ -237,7 +319,7 @@ function bonusPadding(profile: UserProfile, used: SessionItem[], count: number):
         profile.remainderFacts ?? [],
         (f) => usedRemKeys.has(getRemainderFactKey(f.divisor, f.quotient)),
         count,
-      ).map(remBonusItem)
+      ).map((f) => remItem(f, true))
     : [];
   if (remBonus.length >= count) return remBonus;
 

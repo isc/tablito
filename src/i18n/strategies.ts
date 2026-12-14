@@ -181,6 +181,57 @@ export function getRemainderStrategyText(): RemainderStrategyText {
   return pickStrings(remainderStrategyText);
 }
 
+// === Niveau 4 : « pense en dizaines » (specs §12bis.4) ===
+type ExtendedLine = (factor: number, tens: number, product: number) => string;
+interface ExtendedStrategyLines {
+  intro: ExtendedLine;
+  pivot: ExtendedLine;
+  conclusion: ExtendedLine;
+}
+interface ExtendedStrategyText {
+  title: string;
+  mult: ExtendedStrategyLines;
+  div: ExtendedStrategyLines;
+}
+
+const extendedFr: ExtendedStrategyText = {
+  title: 'Pense en dizaines',
+  mult: {
+    intro: (_f, tens) => `${tens * 10}, c'est ${tens} dizaines.`,
+    pivot: (factor, tens) => `${factor} × ${tens} dizaines = ${factor * tens} dizaines`,
+    conclusion: (factor, tens, product) =>
+      `${factor * tens} dizaines, c'est ${product}. Donc ${factor} × ${tens * 10} = ${product}.`,
+  },
+  div: {
+    intro: (factor, tens, product) => `${product}, c'est ${factor * tens} dizaines.`,
+    pivot: (factor, tens) => `${factor * tens} dizaines ÷ ${factor} = ${tens} dizaines`,
+    conclusion: (factor, tens, product) =>
+      `${tens} dizaines, c'est ${tens * 10}. Donc ${product} ÷ ${factor} = ${tens * 10}.`,
+  },
+};
+
+const extendedEn: ExtendedStrategyText = {
+  title: 'Think in tens',
+  mult: {
+    intro: (_f, tens) => `${tens * 10} is ${tens} tens.`,
+    pivot: (factor, tens) => `${factor} × ${tens} tens = ${factor * tens} tens`,
+    conclusion: (factor, tens, product) =>
+      `${factor * tens} tens is ${product}. So ${factor} × ${tens * 10} = ${product}.`,
+  },
+  div: {
+    intro: (factor, tens, product) => `${product} is ${factor * tens} tens.`,
+    pivot: (factor, tens) => `${factor * tens} tens ÷ ${factor} = ${tens} tens`,
+    conclusion: (factor, tens, product) =>
+      `${tens} tens is ${tens * 10}. So ${product} ÷ ${factor} = ${tens * 10}.`,
+  },
+};
+
+const extendedStrategyText: Record<Lang, ExtendedStrategyText> = { fr: extendedFr, en: extendedEn };
+
+export function getExtendedStrategyText(): ExtendedStrategyText {
+  return pickStrings(extendedStrategyText);
+}
+
 // === Strings d'UI des cartes d'astuce (StrategyHint / DivisionStrategyHint) ===
 interface StrategyHintStrings {
   eyebrowMult: (label: string) => string;

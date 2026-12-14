@@ -4,6 +4,7 @@ import { addBadges, checkBadges } from './badges';
 import { createInitialFacts } from './facts';
 import { createInitialDivisionFacts } from './divisionFacts';
 import { createInitialRemainderFacts } from './remainderFacts';
+import { createInitialExtendedFacts } from './extendedFacts';
 import { sanitizeIrrClassVerbs } from './irregularVerbs';
 import { journeyOf } from './journey';
 import { STREAK_FREEZE_INTERVAL, STREAK_FREEZE_MAX, settleStreak } from './streak';
@@ -367,6 +368,7 @@ export function createNewProfile(name: string): UserProfile {
   const conjMysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme]);
   const conj2MysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme]);
   const conj3MysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme]);
+  const irrMysteryTheme = pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, conj3MysteryTheme]);
   return {
     name,
     childId: generateProfileId(),
@@ -391,6 +393,7 @@ export function createNewProfile(name: string): UserProfile {
     hasSeenDivisionIntro: false,
     remainderFacts: createInitialRemainderFacts(),
     remainderMysteryTheme,
+    extendedFacts: createInitialExtendedFacts(),
     // `conjFacts` volontairement ABSENT : les 63 faits ne sont ensemencés qu'à
     // la première entrée dans la matière (cf. App `handleStartConj`). Absent =
     // « jamais commencé », ce que tous les lecteurs traitent déjà (`?? []`).
@@ -406,7 +409,8 @@ export function createNewProfile(name: string): UserProfile {
     // Verbes irréguliers (specs §16) : même statut que la conjugaison —
     // `irrFacts` absent jusqu'à la première entrée dans la matière, image tirée
     // distincte de toutes les autres.
-    irrMysteryTheme: pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, conj3MysteryTheme]),
+    irrMysteryTheme,
+    extendedMysteryTheme: pickDistinctTheme([mysteryTheme, divisionMysteryTheme, remainderMysteryTheme, conjMysteryTheme, conj2MysteryTheme, conj3MysteryTheme, irrMysteryTheme]),
     hasSeenIrrIntro: false,
     hasDoneIrrPlacement: false,
     lastIrrSessionDate: null,
@@ -495,6 +499,11 @@ export function normalizeProfile(profile: UserProfile): UserProfile {
       profile.divisionMysteryTheme,
     );
   }
+  // Niveau 4 — tables étendues : même backfill. L'image, elle, est tirée plus
+  // bas avec les autres champs ajoutés après coup (pickUnusedTheme).
+  if (!Array.isArray(profile.extendedFacts)) {
+    profile.extendedFacts = createInitialExtendedFacts();
+  }
   // Matière conjugaison : PAS de backfill des faits, contrairement aux niveaux
   // de maths. `conjFacts` absent veut dire « matière jamais commencée » — les
   // 63 faits sont ensemencés à la première entrée (App `handleStartConj`), et
@@ -536,6 +545,7 @@ export function normalizeProfile(profile: UserProfile): UserProfile {
   // Verbes irréguliers (specs §16) : même traitement que la conjugaison, pas
   // de backfill des faits, seulement l'image et les drapeaux.
   profile.irrMysteryTheme ??= pickUnusedTheme(profile);
+  profile.extendedMysteryTheme ??= pickUnusedTheme(profile);
   if (profile.irrClassVerbs !== undefined) {
     profile.irrClassVerbs = sanitizeIrrClassVerbs(profile.irrClassVerbs);
   }
@@ -653,6 +663,19 @@ function isValidProfile(obj: unknown): boolean {
       const f = fact as Record<string, unknown>;
       if (typeof f.divisor !== 'number') return false;
       if (typeof f.quotient !== 'number') return false;
+      if (typeof f.box !== 'number' || f.box < 1 || f.box > 5) return false;
+      if (typeof f.introduced !== 'boolean') return false;
+      if (!Array.isArray(f.history)) return false;
+    }
+  }
+
+  if (p.extendedFacts !== undefined) {
+    if (!Array.isArray(p.extendedFacts)) return false;
+    for (const fact of p.extendedFacts) {
+      if (typeof fact !== 'object' || fact === null) return false;
+      const f = fact as Record<string, unknown>;
+      if (typeof f.factor !== 'number') return false;
+      if (typeof f.tens !== 'number') return false;
       if (typeof f.box !== 'number' || f.box < 1 || f.box > 5) return false;
       if (typeof f.introduced !== 'boolean') return false;
       if (!Array.isArray(f.history)) return false;

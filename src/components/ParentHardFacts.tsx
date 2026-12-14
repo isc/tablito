@@ -21,6 +21,7 @@ export default function HardFactList({ facts, showBox = false }: HardFactListPro
     mult: { name: t.factMultiplication, symbol: t.multSymbol },
     div: { name: t.factDivision, symbol: t.divSymbol },
     rem: { name: t.factRemainder, symbol: t.remSymbol },
+    ext: { name: t.factExtended, symbol: t.extSymbol },
     conj: { name: t.factConjugation, symbol: t.conjSymbol },
     irr: { name: t.factIrregular, symbol: t.irrSymbol },
   };
@@ -32,6 +33,8 @@ export default function HardFactList({ facts, showBox = false }: HardFactListPro
         return t.formatDivFact(f.dividend, f.divisor, f.quotient);
       case 'rem':
         return t.formatRemFact(...remainderZoneBounds(f), f.divisor);
+      case 'ext':
+        return t.formatExtFact(f.factor, f.tens);
       case 'conj':
       case 'irr':
         return f.label;

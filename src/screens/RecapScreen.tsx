@@ -21,6 +21,7 @@ interface RecapScreenProps {
   // déblocage du niveau 3 (division avec reste). Même logique, translatée
   // d'un niveau (specs §12.3).
   remainderJustUnlocked?: boolean;
+  extendedJustUnlocked?: boolean;
   currentStreak: number;
   freezeJustUsed: boolean;
   freezeJustEarned: boolean;
@@ -74,6 +75,7 @@ export default function RecapScreen({
   newlyCompletedTables,
   divisionJustUnlocked,
   remainderJustUnlocked = false,
+  extendedJustUnlocked = false,
   currentStreak,
   freezeJustUsed,
   freezeJustEarned,
@@ -94,6 +96,8 @@ export default function RecapScreen({
       ? t.irregularVerbs
       : mode === 'conj'
       ? t.conjugations
+      : mode === 'ext'
+        ? t.extended
       : mode === 'rem'
         ? t.remainders
         : mode === 'div'
@@ -105,16 +109,23 @@ export default function RecapScreen({
   //   qu'une carte « Nouveau badge » classique ;
   // — div : déblocage du niveau 3 (8e badge « Divisions par N »), sinon
   //   « Maître de la division » (toutes les divisions en boîte 5) ;
-  // — rem : « Grand maître de la division » (les 64 zones en boîte 5, image
-  //   complète — le jalon ultime du parcours).
+  // — rem : déblocage du niveau 4 (8e badge « Division avec reste par N »),
+  //   sinon « Grand maître de la division » (les 64 zones en boîte 5) ;
+  // — ext : « As des dizaines » (les 64 cases en boîte 5).
   // Aucun jalon en conjugaison ni en verbes irréguliers : les déblocages de temps y sont « signalés par
   // une pastille discrète, sans modale » (spec Verbito §6.2). Le badge de temps
   // gagné apparaît, lui, dans la liste des nouveaux badges — comme les autres.
   const milestone =
     mode === 'conj' || mode === 'irr'
       ? null
+      : mode === 'ext'
+      ? newBadges.some((b) => b.id === BADGE_IDS.EXT_GENIE)
+        ? { icon: '🚀', title: t.milestoneExtTitle, subtitle: t.milestoneExtSubtitle }
+        : null
       : mode === 'rem'
-      ? newBadges.some((b) => b.id === BADGE_IDS.REM_GENIE)
+      ? extendedJustUnlocked
+        ? { icon: '🔟', title: t.milestoneExtUnlockTitle, subtitle: t.milestoneExtUnlockSubtitle }
+        : newBadges.some((b) => b.id === BADGE_IDS.REM_GENIE)
         ? { icon: '👑', title: t.milestoneRemTitle, subtitle: t.milestoneRemSubtitle }
         : null
       : mode === 'div'
@@ -186,14 +197,18 @@ export default function RecapScreen({
       {newlyCompletedTables.length > 0 && (
         <div className="recap-card recap-table-complete">
           <div className="recap-table-complete-title">
-            {mode === 'rem'
+            {mode === 'ext'
+              ? t.tableCompleteExtTitle(newlyCompletedTables)
+              : mode === 'rem'
               ? t.tableCompleteRemTitle(newlyCompletedTables)
               : mode === 'div'
                 ? t.tableCompleteDivTitle(newlyCompletedTables)
                 : t.tableCompleteMultTitle(newlyCompletedTables)}
           </div>
           <div className="recap-table-complete-subtitle">
-            {mode === 'rem'
+            {mode === 'ext'
+              ? t.tableCompleteExtSubtitle
+              : mode === 'rem'
               ? t.tableCompleteRemSubtitle
               : mode === 'div'
                 ? t.tableCompleteDivSubtitle

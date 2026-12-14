@@ -23,6 +23,8 @@ interface LeitnerGridProps {
   // quand la grille est sans en-têtes.
   operator?: string;
   cellFor: (row: number, col: number) => LeitnerGridCell;
+  /** Niveau 4 : les colonnes sont des dizaines, titrées 20 … 90. */
+  columnScale?: number;
   /**
    * Grille SANS en-têtes de ligne/colonne, de ce côté : les cases ne sont alors
    * qu'un rang (matière conjugaison — un fait n'y est pas indexé par un couple de
@@ -44,7 +46,7 @@ function getBoxClass(cell: LeitnerGridCell): string {
  * et la division fournissent leur propre mapping case→fait via `cellFor` —
  * pas de duplication de la grille (cf. dédup MysteryGrid).
  */
-export default function LeitnerGrid({ operator, cellFor, size }: LeitnerGridProps) {
+export default function LeitnerGrid({ operator, cellFor, size, columnScale = 1 }: LeitnerGridProps) {
   const t = useLeitnerGridStrings();
   const boxLevel = useBoxLevelStrings();
   const [selected, setSelected] = useState<LeitnerGridCell | null>(null);
@@ -62,7 +64,7 @@ export default function LeitnerGrid({ operator, cellFor, size }: LeitnerGridProp
             <div className="progress-grid-header progress-grid-corner">{operator}</div>
             {HEADERS.map((h) => (
               <div key={`col-${h}`} className="progress-grid-header">
-                {h}
+                {h * columnScale}
               </div>
             ))}
           </>

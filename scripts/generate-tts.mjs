@@ -353,6 +353,31 @@ async function buildEntriesFr() {
     text: 'Cherche le multiple juste en dessous, sans dépasser. Ce qui manque pour y arriver, c\'est le reste.',
   });
 
+  // Niveau 4 — tables étendues aux dizaines (specs §12bis). Mêmes préfixes que
+  // les niveaux 1 et 2 (`q-7-80`, `q-80-7`, `qd-560-7`), sans collision : leurs
+  // opérandes s'arrêtent à 9 et leurs dividendes à 81.
+  for (let factor = 2; factor <= 9; factor++) {
+    for (let tens = 2; tens <= 9; tens++) {
+      const big = tens * 10;
+      const product = factor * big;
+      entries.push({ key: `q-${factor}-${big}`, text: `${factor} fois ${big}` });
+      entries.push({ key: `q-${big}-${factor}`, text: `${big} fois ${factor}` });
+      entries.push({ key: `qd-${product}-${factor}`, text: `${product} divisé par ${factor}` });
+      entries.push({
+        key: `introx-${factor}-${big}`,
+        text: `Nouveau ! ${factor} fois ${big}. ${big}, c'est ${tens} dizaines. ${factor} fois ${tens} dizaines, égale ${factor * tens} dizaines. ${factor * tens} dizaines, c'est ${product}. Donc ${factor} fois ${big}, égale ${product}.`,
+      });
+    }
+  }
+  entries.push({
+    key: 'strategy-ext-mult',
+    text: 'Pense en dizaines. Fais la multiplication que tu connais, puis compte le résultat en dizaines.',
+  });
+  entries.push({
+    key: 'strategy-ext-div',
+    text: 'Pense en dizaines. Compte le grand nombre en dizaines, fais la division que tu connais, et le résultat est en dizaines.',
+  });
+
   entries.push({
     key: 'welcome-hello',
     text: "Bonjour ! Je suis Piou, ton petit copain d'apprentissage. On va apprendre les tables de multiplication ensemble !",
@@ -498,6 +523,29 @@ async function buildEntriesEn() {
   entries.push({
     key: 'strategy-rem',
     text: "Find the multiple just below, without going over. What's missing to get there is the remainder.",
+  });
+
+  // Level 4 — tables extended to tens (specs §12bis). Same keys as French.
+  for (let factor = 2; factor <= 9; factor++) {
+    for (let tens = 2; tens <= 9; tens++) {
+      const big = tens * 10;
+      const product = factor * big;
+      entries.push({ key: `q-${factor}-${big}`, text: `${factor} times ${big}` });
+      entries.push({ key: `q-${big}-${factor}`, text: `${big} times ${factor}` });
+      entries.push({ key: `qd-${product}-${factor}`, text: `${product} divided by ${factor}` });
+      entries.push({
+        key: `introx-${factor}-${big}`,
+        text: `New! ${factor} times ${big}. ${big} is ${tens} tens. ${factor} times ${tens} tens equals ${factor * tens} tens. ${factor * tens} tens is ${product}. So ${factor} times ${big} equals ${product}.`,
+      });
+    }
+  }
+  entries.push({
+    key: 'strategy-ext-mult',
+    text: 'Think in tens. Do the multiplication you know, then count the result in tens.',
+  });
+  entries.push({
+    key: 'strategy-ext-div',
+    text: 'Think in tens. Count the big number in tens, do the division you know, and the result is in tens.',
   });
 
   entries.push({
