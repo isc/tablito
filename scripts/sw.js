@@ -20,7 +20,7 @@
 // (son contenu doit changer à chaque déploiement) ; les médias lazy (MP3,
 // images mystère, splash…) ont leur propre cache versionné par leur CONTENU,
 // calculé au build. Avant, tout partageait le cache versionné par build : le
-// `activate` d'une nouvelle version jetait aussi les ~13 Mo d'images mystère et
+// `activate` d'une nouvelle version jetait aussi les images mystère et
 // les ~55 Mo de MP3 déjà téléchargés, qui repartaient sur le réseau au premier
 // usage — d'autant plus visible que GitHub Pages sert ces fichiers en
 // `max-age=600`, donc sans filet côté cache HTTP.
@@ -37,8 +37,13 @@
 // substitués par scripts/build.mjs.
 
 const VERSION = __VERSION__
-const CACHE = 'tablito-' + VERSION
 const BASE = __BASE__
+// Une preview de PR partage l'origine de la prod, donc son CacheStorage : ses
+// caches portent son chemin, et elle ne purge que les siens (cf. activate).
+// Sans ça, ouvrir une preview sur un appareil effaçait les caches de la prod.
+const IS_PREVIEW = BASE !== '/'
+const PREFIX = IS_PREVIEW ? 'tablito:' + BASE + '-' : 'tablito-'
+const CACHE = PREFIX + VERSION
 const ASSETS = __ASSETS__
 
 // { groupe: [préfixes d'URL] } et { groupe: hash du contenu } — cf. LAZY_GROUPS
@@ -51,7 +56,7 @@ const STANDALONE_DOCS = __STANDALONE_DOCS__
 
 const LAZY_CACHES = {}
 for (const group of Object.keys(LAZY_GROUPS)) {
-  LAZY_CACHES[group] = 'tablito-' + group + '-' + LAZY_VERSIONS[group]
+  LAZY_CACHES[group] = PREFIX + group + '-' + LAZY_VERSIONS[group]
 }
 const KEEP = [CACHE].concat(Object.values(LAZY_CACHES))
 
@@ -95,10 +100,16 @@ self.addEventListener('install', (e) => {
   e.waitUntil(precache().then(() => self.skipWaiting()))
 })
 
+// La prod purge tout ce qu'elle ne connaît pas, previews comprises : c'est ce
+// qui débarrasse l'appareil des caches d'une preview supprimée.
+function isStale(key) {
+  return KEEP.indexOf(key) === -1 && (!IS_PREVIEW || key.startsWith(PREFIX))
+}
+
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => KEEP.indexOf(k) === -1).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter(isStale).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 })
@@ -125,16 +136,19 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // Autres GET : cache-first, lazy-cache au passage.
-  e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
-      if (res.ok && res.type === 'basic') {
-        const clone = res.clone()
-        caches.open(cacheNameFor(url.pathname)).then((c) => c.put(e.request, clone))
-      }
-      return res
-    }))
-  )
+  // Autres GET : cache-first, lazy-cache au passage. `waitUntil` tient le SW en
+  // vie jusqu'à la fin de l'écriture : la réponse est rendue dès les en-têtes, et
+  // le navigateur a le droit d'arrêter le SW ensuite, écriture en cours ou non.
+  let stored
+  const response = caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
+    if (res.ok && res.type === 'basic') {
+      const clone = res.clone()
+      stored = caches.open(cacheNameFor(url.pathname)).then((c) => c.put(e.request, clone))
+    }
+    return res
+  }))
+  e.respondWith(response)
+  e.waitUntil(response.then(() => stored).catch(() => {}))
 })
 
 // Push : rappel quotidien de séance ou recap hebdomadaire du suivi à distance

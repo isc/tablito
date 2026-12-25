@@ -13,7 +13,7 @@
  *   # → masters/forest.png (1024×1024)
  *
  *   node scripts/generate-mystery-master.mjs harbor "a small fishing harbor…" --levels
- *   # → masters/harbor.png + public/mystery/harbor/level-{1..5}.png
+ *   # → masters/harbor.png + public/mystery/harbor/level-{1..5}.webp
  *
  * La <scène> décrit UNIQUEMENT le contenu (lieux, personnages, animaux,
  * objets) : le style est imposé par STYLE_PREFIX/STYLE_SUFFIX ci-dessous pour

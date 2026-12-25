@@ -236,7 +236,7 @@ for await (const f of walk(OUT)) {
 // Version de chaque groupe lazy = hash de son CONTENU, pas du build. Le cache
 // shell, lui, reste versionné par build : son contenu doit être remplacé à
 // chaque déploiement. Mettre les deux dans le même cache faisait jeter les
-// ~13 Mo d'images mystère et les ~55 Mo de MP3 à chaque mise en ligne, alors
+// images mystère et les ~55 Mo de MP3 à chaque mise en ligne, alors
 // que ces fichiers n'avaient pas bougé (feedback du 11/08/2026 : « les images
 // mystère sont retéléchargées à chaque redémarrage »).
 const lazyVersions = {}

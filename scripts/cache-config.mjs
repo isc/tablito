@@ -10,7 +10,7 @@
 // groupe : régénérer les MP3 n'invalide pas les images mystère, et inversement.
 export const LAZY_GROUPS = {
   audio: ['/audio/'],
-  // Images mystère seules (~13 Mo) : le groupe le plus lourd ne change que
+  // Images mystère seules : gardées hors ligne par l'app, ce groupe ne change que
   // quand les images changent. Tout ce qui y cohabitait autrefois (splash,
   // démo de la landing, scanner de QR) en a été sorti le jour où le redesign
   // de Piou a régénéré les splash : chaque mise à jour de ces petits fichiers
@@ -29,7 +29,7 @@ export const LAZY_GROUPS = {
   // seulement quand ce mode optionnel est actif, donc jamais précaché. Groupe à
   // part et non `media` : son cycle de vie est le sien (il ne change qu'avec
   // l'inventaire de la conjugaison), et le mêler aux images mystère jetterait
-  // ~13 Mo déjà téléchargés à la moindre régénération.
+  // celles déjà téléchargées à la moindre régénération.
   phonetic: ['/phonetic/'],
   // Générateur de QR du transfert de profil, importé dynamiquement par QrCanvas
   // (jamais lu au 1er render). Cycle de vie propre : il ne bouge qu'au bump de
