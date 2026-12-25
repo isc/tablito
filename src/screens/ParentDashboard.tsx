@@ -205,11 +205,15 @@ export default function ParentDashboard({
     if (!entry) return;
     inFlightRef.current = selectedCode;
     let cancelled = false;
+    let done = false;
     void fetchWatched(entry).then((result) => {
+      done = true;
       if (!cancelled) setRemote(viewOf(selectedCode, result, null));
     });
     return () => {
       cancelled = true;
+      // Abandonnée en route : revenir sur cet enfant doit la relancer.
+      if (!done && inFlightRef.current === selectedCode) inFlightRef.current = null;
     };
   }, [selectedCode]);
 
