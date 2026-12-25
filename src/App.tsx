@@ -453,7 +453,7 @@ export default function App({
   // et au retour du réseau, et y dépose chaque séance (cf. lib/sync). Ce que la
   // fusion rapporte attend un écran où l'appliquer (cf. acceptsRemoteProgress).
   const profileRef = useLatestRef(profile);
-  const incomingSync = useRef<{ id: string; apply: (current: UserProfile) => UserProfile } | null>(null);
+  const incomingSync = useRef<{ id: string; outcome: Extract<SyncOutcome, { status: 'merged' }> } | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   // Synchro en cours. Une demande pendant qu'elle tourne en relance une seule
   // à la fin, sur le profil d'alors : déverrouiller le téléphone émet à la fois
@@ -486,7 +486,7 @@ export default function App({
           // L'enfant actif a changé entre-temps : ce résultat n'est plus le sien.
           if (getActiveProfileId() === id) {
             if (outcome.status === 'merged') {
-              incomingSync.current = { id, apply: outcome.apply };
+              incomingSync.current = { id, outcome };
               setSyncTick((n) => n + 1);
             } else if (outcome.status === 'revoked') {
               setSyncStopped(local.name);
@@ -509,7 +509,9 @@ export default function App({
     if (!incoming || !syncApplicable) return;
     incomingSync.current = null;
     if (getActiveProfileId() !== incoming.id) return;
-    setProfile((prev) => (prev ? incoming.apply(prev) : prev));
+    const { apply, commit } = incoming.outcome;
+    setProfile((prev) => (prev ? apply(prev) : prev));
+    commit();
   }, [syncTick, syncApplicable]);
 
   // Au démarrage et à chaque changement d'enfant actif, puis au retour au
