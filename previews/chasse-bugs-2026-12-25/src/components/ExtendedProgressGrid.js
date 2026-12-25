@@ -1,0 +1,3 @@
+import{jsx as f}from"preact/jsx-runtime";import{useMemo as c}from"react";import s from"./LeitnerGrid.js";import{getExtendedFactKey as l}from"../lib/extendedFacts.js";import{useFactCellStrings as m}from"../i18n/progress.js";function p({facts:r}){const d=m(),a=c(()=>new Map(r.map(e=>[l(e.factor,e.tens),e])),[r]);return f(s,{operator:"\xD7",columnScale:10,cellFor:(e,o)=>{const t=a.get(l(e,o)),n=d.extLabel(e,o);return{box:t?.box??1,introduced:t?.introduced??!1,ariaLabel:n,diagonal:!1,modal:{title:t?n:"",correctCount:t?t.history.filter(i=>i.correct).length:0,totalAttempts:t?.history.length??0}}}})}export{p as default};
+
+//# sourceMappingURL=ExtendedProgressGrid.js.map
