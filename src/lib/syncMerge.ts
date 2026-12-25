@@ -39,13 +39,8 @@ import { ATTEMPT_HISTORY_CAP } from './leitner';
 import { getRemainderFactKey } from './remainderFacts';
 import { getExtendedFactKey } from './extendedFacts';
 import { SESSION_HISTORY_CAP } from './storage';
-import { applyStreakUpdate } from './streak';
+import { replayStreak, type StreakFields } from './streak';
 import { isActivePlayer } from './watchStore';
-
-type StreakFields = Pick<
-  UserProfile,
-  'lastSessionDate' | 'currentStreak' | 'longestStreak' | 'streakFreezes' | 'freezeSettledDate' | 'freezeProgress'
->;
 
 /** Ce que l'appareil retient du dernier dépôt fusionné : l'ancêtre commun des
  *  deux copies, pour rejouer la série et arbitrer un réglage changé des deux
@@ -212,26 +207,16 @@ function mergeFacts<F extends FactState>(
   ];
 }
 
-// La série quand les deux côtés ont joué : on repart de la base et on rejoue,
-// dans l'ordre, chaque jour joué depuis — c'est ce qui rend le gel qu'un
-// appareil a cru devoir dépenser pour un jour joué sur l'autre.
-function replayStreak(base: SyncBase, sessions: SessionResult[], seed: UserProfile): StreakFields {
-  let state = streakOf(base);
-  const days = [...new Set(sessions.map((s) => s.date))]
-    .filter((day) => !base.lastSessionDate || day > base.lastSessionDate)
-    .sort();
-  for (const day of days) {
-    const update = applyStreakUpdate({ ...seed, ...state }, day);
-    state = {
-      lastSessionDate: day,
-      currentStreak: update.currentStreak,
-      longestStreak: Math.max(state.longestStreak, update.currentStreak),
-      streakFreezes: update.streakFreezes,
-      freezeSettledDate: update.freezeSettledDate,
-      freezeProgress: update.freezeProgress,
-    };
-  }
-  return state;
+// La série la plus à jour, puis la meilleure. À séances égales, une série plus
+// basse n'est qu'un jour cru manqué trop tôt ou trop tard (un appareil resté au
+// jour UTC, cf. lib/streak) : la normalisation règle de toute façon la série au
+// jour courant. À égalité, la première, donc le dépôt : deux appareils qui
+// prendraient chacun la leur se republieraient sans fin.
+function bestStreak(...candidates: StreakFields[]): StreakFields {
+  return candidates.reduce((best, s) => {
+    const byDay = (s.lastSessionDate ?? '').localeCompare(best.lastSessionDate ?? '');
+    return (byDay || s.currentStreak - best.currentStreak || s.streakFreezes - best.streakFreezes) > 0 ? s : best;
+  });
 }
 
 function mergeBadges(l: Badge[], r: Badge[]): Badge[] {
@@ -291,10 +276,12 @@ export function mergeProfiles(local: UserProfile, remote: UserProfile, base: Syn
   const sessionHistory = extend(remote.sessionHistory, lNewSessions, SESSIONS);
 
   let streak: StreakFields;
-  if (rNewSessions.length === 0) streak = streakOf(local);
-  else if (lNewSessions.length === 0) streak = streakOf(remote);
-  else if (base) streak = replayStreak(base, sessionHistory, local);
-  else streak = streakOf((remote.lastSessionDate ?? '') > (local.lastSessionDate ?? '') ? remote : local);
+  // Depuis la base, chaque jour joué est rejoué dans l'ordre : c'est ce qui rend
+  // le gel (ou la série) qu'un appareil a cru perdu pour un jour joué sur l'autre.
+  const replayed = () => (base ? [streakOf(replayStreak({ ...local, ...streakOf(base) }, sessionHistory))] : []);
+  if (rNewSessions.length === 0) streak = lNewSessions.length > 0 ? streakOf(local) : bestStreak(streakOf(remote), streakOf(local));
+  else if (lNewSessions.length === 0) streak = bestStreak(streakOf(remote), ...replayed());
+  else streak = replayed()[0] ?? bestStreak(streakOf(remote), streakOf(local));
   streak.longestStreak = Math.max(local.longestStreak, remote.longestStreak, streak.longestStreak);
 
   // Réglage changé d'un seul côté depuis la base : ce côté-là. Des deux côtés,

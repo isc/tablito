@@ -2,6 +2,7 @@ import type { UserProfile } from '../types';
 import { isStandalone } from './install';
 import { countMastered } from './leitner';
 import { supabaseEnv, supabaseHeaders } from './supabase';
+import { daysBetween, todayISO } from './utils';
 import { APP_VERSION } from './version';
 import { getVoiceLog } from './voiceDebug';
 
@@ -74,8 +75,7 @@ export function buildContext(
   };
   if (includeVoiceLog) ctx.voice_log = getVoiceLog();
   if (profile) {
-    const start = new Date(profile.startDate).getTime();
-    const days = Math.max(0, Math.floor((Date.now() - start) / 86_400_000));
+    const days = Math.max(0, daysBetween(profile.startDate, todayISO()));
     ctx.stats = {
       total_sessions: profile.totalSessions,
       facts_mastered: countMastered(profile.facts),

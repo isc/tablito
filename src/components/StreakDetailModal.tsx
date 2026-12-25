@@ -5,6 +5,7 @@ import {
   getActiveStreak,
   isStreakProtectedByFreeze,
   STREAK_FREEZE_INTERVAL,
+  playedToday,
 } from '../lib/streak';
 import { todayISO } from '../lib/utils';
 import { useStreakDetailStrings } from '../i18n/progress';
@@ -20,7 +21,7 @@ export default function StreakDetailModal({ profile, onClose }: StreakDetailModa
   const streak = getActiveStreak(profile, today);
   const record = profile.longestStreak;
   const active = streak > 0;
-  const doneToday = profile.lastSessionDate === today;
+  const doneToday = playedToday(profile.sessionHistory, profile.lastSessionDate, today);
   const showRecord = record > streak;
   const freezes = profile.streakFreezes;
   const protectedByFreeze = isStreakProtectedByFreeze(profile, today);

@@ -1,5 +1,5 @@
-import type { UserProfile } from '../types';
-import { addDays, daysBetween } from './utils';
+import type { SessionResult, UserProfile } from '../types';
+import { addDays, dayReached, daysBetween, isToday } from './utils';
 
 // Gel de série : 1 gagné tous les 7 jours JOUÉS d'affilée, plafonné à 2 en réserve
 // (pour borner le feature et éviter qu'un enfant régulier accumule
@@ -34,6 +34,49 @@ export function applySettlement(profile: UserProfile, s: StreakSettlement): User
   };
 }
 
+/**
+ * Le jour `date`, vu d'ici, pour une séance dont on ne connaît que le jour UTC
+ * (écrite par une version d'avant décembre 2026, cf. SessionResult.localDay) :
+ * c'était ce jour-là ou, à l'est de Greenwich, le lendemain (le matin), à
+ * l'ouest la veille (le soir). Rend les deux bornes.
+ */
+function possibleDays(date: string): { earliest: string; latest: string } {
+  const west = new Date().getTimezoneOffset(); // positif à l'ouest
+  return {
+    earliest: west > 0 ? addDays(date, -1) : date,
+    latest: west < 0 ? addDays(date, 1) : date,
+  };
+}
+
+/** A-t-on joué ce jour-là à coup sûr, d'après une séance datée en jour local ? */
+function hasLocalSession(sessions: SessionResult[], date: string): boolean {
+  return sessions.some((s) => s.date === date && s.localDay);
+}
+
+/** Une séance de ce jour a-t-elle pu être datée en UTC ? */
+function maybeUtcDay(sessions: SessionResult[], date: string): boolean {
+  return !hasLocalSession(sessions, date) || sessions.some((s) => s.date === date && !s.localDay);
+}
+
+/**
+ * La séance d'aujourd'hui est-elle faite, la dernière étant datée `last` ? À
+ * New York, une date UTC d'aujourd'hui est peut-être celle d'hier soir : dans le
+ * doute la séance reste proposée, sinon l'enfant perdrait un jour sans y pouvoir
+ * rien. `sessions` : celles de la matière, ou toutes pour la flamme.
+ */
+export function playedToday(sessions: SessionResult[], last: string | null | undefined, today: string): boolean {
+  if (!isToday(last, today)) return false;
+  return last !== today || possibleDays(last).earliest === last || hasLocalSession(sessions, last);
+}
+
+// Dernier jour joué, au plus tard : le doute sur une date UTC ne doit pas
+// inventer un jour manqué (un enfant de Tokyo qui joue à 8 h était daté de la
+// veille : sa série cassait au passage au jour local).
+function lastPlayedDay(profile: UserProfile): string | null {
+  const last = profile.lastSessionDate;
+  return last && maybeUtcDay(profile.sessionHistory, last) ? possibleDays(last).latest : last;
+}
+
 // Règle les jours d'absence ÉCOULÉS : chaque jour manqué non encore payé
 // consomme un gel tout de suite, et à défaut de gel la série tombe à 0.
 //
@@ -51,9 +94,8 @@ export function settleStreak(profile: UserProfile, today: string): StreakSettlem
   // Jours entiers écoulés sans séance : la journée en cours reste rattrapable,
   // donc jamais comptée. `daysBetween` peut être négatif si l'horloge recule
   // (voyage vers l'ouest, réglage manuel) — d'où le plancher à 0.
-  const missedDays = profile.lastSessionDate
-    ? Math.max(0, daysBetween(profile.lastSessionDate, today) - 1)
-    : 0;
+  const lastPlayed = lastPlayedDay(profile);
+  const missedDays = lastPlayed ? Math.max(0, daysBetween(lastPlayed, today) - 1) : 0;
   const unchanged = {
     currentStreak,
     streakFreezes,
@@ -65,11 +107,11 @@ export function settleStreak(profile: UserProfile, today: string): StreakSettlem
   // Série déjà cassée (ou jamais commencée) : plus rien à protéger, donc plus
   // aucun gel à débiter — sans ce garde-fou, une longue absence après une
   // casse viderait la réserve pour rien.
-  if (!profile.lastSessionDate || currentStreak <= 0) return unchanged;
+  if (!lastPlayed || currentStreak <= 0) return unchanged;
 
   // Jours manqués pas encore facturés (`freezeSettledDate` = dernier jour payé).
   const paidDays = freezeSettledDate
-    ? Math.max(0, daysBetween(profile.lastSessionDate, freezeSettledDate))
+    ? Math.max(0, daysBetween(lastPlayed, freezeSettledDate))
     : 0;
   const unpaid = missedDays - paidDays;
   if (unpaid <= 0) return unchanged;
@@ -122,7 +164,7 @@ export interface StreakUpdate extends Omit<StreakSettlement, 'missedDays' | 'cha
 // le profil et passera les flags au Recap pour les célébrer.
 //
 // Règles :
-//   - même jour (diff=0) : aucun changement (séance bonus, pas de double comptage)
+//   - même jour (cf. playedToday) : aucun changement (séance bonus, pas de double comptage)
 //   - +1 jour : série++ et compteur de gel++ ; à 7 jours joués d'affilée, +1 gel
 //     (cap 2) et le compteur repart à 0
 //   - jours manqués couverts par autant de gels : série++ (comme si pas de trou),
@@ -142,7 +184,7 @@ export function applyStreakUpdate(profile: UserProfile, today: string): StreakUp
   let freezeJustEarned = false;
 
   // Séance multiple le même jour : on ne touche à rien.
-  if (profile.lastSessionDate === today) {
+  if (playedToday(profile.sessionHistory, profile.lastSessionDate, today)) {
     return {
       currentStreak,
       streakFreezes,
@@ -186,4 +228,44 @@ export function applyStreakUpdate(profile: UserProfile, today: string): StreakUp
 // gel sans que ça compte, donc `currentStreak % 7` redonne l'ancien décompte.
 function freezeProgressOf(profile: UserProfile): number {
   return profile.freezeProgress ?? profile.currentStreak % STREAK_FREEZE_INTERVAL;
+}
+
+export type StreakFields = Pick<
+  UserProfile,
+  'lastSessionDate' | 'currentStreak' | 'longestStreak' | 'streakFreezes' | 'freezeSettledDate' | 'freezeProgress'
+>;
+
+/** Les champs de série du profil après une séance terminée `today`. */
+export function streakAfterSession(profile: UserProfile, update: StreakUpdate, today: string): StreakFields {
+  return {
+    // Ne recule jamais d'une date qui avait un jour d'avance.
+    lastSessionDate: dayReached(profile.lastSessionDate, today),
+    currentStreak: update.currentStreak,
+    longestStreak: Math.max(profile.longestStreak, update.currentStreak),
+    streakFreezes: update.streakFreezes,
+    freezeSettledDate: update.freezeSettledDate,
+    freezeProgress: update.freezeProgress,
+  };
+}
+
+/** Rejoue sur `profile` les jours de `sessions` postérieurs à sa dernière séance. */
+export function replayStreak(profile: UserProfile, sessions: SessionResult[]): StreakFields {
+  const start = profile.lastSessionDate;
+  let state: UserProfile = { ...profile, sessionHistory: sessions };
+  const days = [...new Set(sessions.map((s) => s.date))].filter((day) => !start || day > start).sort();
+  for (const day of days) {
+    // Le soir à New York, un appareil pas encore à jour date sa séance du
+    // lendemain : après un jour local, le jour sauté n'en est pas forcément un.
+    // Entre deux jours UTC, aucun doute : même décalage que lastPlayedDay.
+    const last = state.lastSessionDate;
+    let played = day;
+    if (maybeUtcDay(sessions, day)) {
+      const { earliest, latest } = possibleDays(day);
+      if (!last || !hasLocalSession(sessions, last)) played = latest;
+      else if (earliest > last) played = earliest;
+    }
+    const update = applyStreakUpdate(state, played);
+    state = { ...state, ...streakAfterSession(state, update, played), lastSessionDate: day };
+  }
+  return state;
 }

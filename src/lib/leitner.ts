@@ -1,6 +1,6 @@
 import type { BoxLevel, Attempt, FactKind, UserProfile } from '../types';
 import { BOX_INTERVALS, FAST_THRESHOLD_MS } from '../types';
-import { addDays, shuffle } from './utils';
+import { addDays, isToday, shuffle } from './utils';
 
 // Forme minimale de planification Leitner, commune à MultiFact et DivisionFact.
 // Les fonctions ci-dessous opèrent uniquement sur ces champs (jamais sur a/b/
@@ -188,7 +188,7 @@ export function newFactBudget(
 ): number {
   if (!shouldIntroduceNew(facts)) return 0;
   let introducedToday = 0;
-  for (const f of facts) if (f.introducedAt === today) introducedToday++;
+  for (const f of facts) if (isToday(f.introducedAt, today)) introducedToday++;
   return Math.max(0, maxPerDay - introducedToday);
 }
 

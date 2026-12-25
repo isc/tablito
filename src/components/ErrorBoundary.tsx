@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { getActiveProfileRaw } from '../lib/storage';
+import { todayISO } from '../lib/utils';
 import { getLang } from '../i18n/lang';
 
 // ErrorBoundary est un composant classe : pas de hooks, donc pas de
@@ -55,7 +56,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tablito-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `tablito-backup-${todayISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -71,15 +71,15 @@ import {
   SESSION_HISTORY_CAP,
 } from './lib/storage';
 import { getFactKey } from './lib/facts';
-import { LAST_SESSION_DATE_FIELD, subjectOf } from './lib/hardestFacts';
+import { LAST_SESSION_DATE_FIELD, sessionsOfSubject, subjectOf, type Subject } from './lib/hardestFacts';
 import { journeyEntryOf, unionJourney } from './lib/journey';
 import { getDivisionFactKey } from './lib/divisionFacts';
 import { getRemainderFactKey } from './lib/remainderFacts';
 import { getExtendedFactKey } from './lib/extendedFacts';
 import { seedFromPlacement } from './lib/placement';
 import type { PlacementResult } from './lib/placement';
-import { todayISO } from './lib/utils';
-import { applySettlement, applyStreakUpdate, settleStreak } from './lib/streak';
+import { dayReached, todayISO } from './lib/utils';
+import { applySettlement, applyStreakUpdate, playedToday, settleStreak, streakAfterSession } from './lib/streak';
 import { isStandalone, clearInstallSkipped } from './lib/install';
 import { preflightMicPermission } from './lib/micPreflight';
 import { syncLastSession } from './lib/push';
@@ -660,7 +660,10 @@ export default function App({
   // la conjugaison du jour, et réciproquement (spec Verbito §7.2). C'est
   // `lastSessionDate` — inchangé, toutes matières confondues — qui reste
   // l'ancre de la flamme de série, partagée.
-  const sessionDone = !!profile && profile.lastMathSessionDate === today;
+  const subjectDone = (subject: Subject) =>
+    !!profile &&
+    playedToday(sessionsOfSubject(profile.sessionHistory, subject), profile[LAST_SESSION_DATE_FIELD[subject]], today);
+  const sessionDone = subjectDone('math');
   const pendingItems = useMemo<SessionItem[]>(() => {
     if (!onHome || !profile || sessionDone) return [];
     if (divisionUnlocked) return composeDailySession(profile, today);
@@ -673,7 +676,7 @@ export default function App({
   // pas par la progression : c'est une matière, pas un niveau.
   const { lang } = useLang();
   const conjAvailable = isConjAvailable(lang);
-  const conjSessionDone = !!profile && profile.lastConjSessionDate === today;
+  const conjSessionDone = subjectDone('conj');
   // Tant que le test de placement n'a pas été passé, la « séance du jour » de
   // la matière EST ce test (il enchaîne ensuite sur la première séance, §6.1).
   const conjNeedsPlacement = !!profile && conjAvailable && profile.hasDoneConjPlacement !== true;
@@ -692,7 +695,7 @@ export default function App({
   // Même mécanique que la conjugaison, condition de langue inversée : toute
   // langue d'interface sauf l'anglais.
   const irrAvailable = isIrrAvailable(lang);
-  const irrSessionDone = !!profile && profile.lastIrrSessionDate === today;
+  const irrSessionDone = subjectDone('irr');
   const irrNeedsPlacement = !!profile && irrAvailable && profile.hasDoneIrrPlacement !== true;
   // Ne dépend que des verbes : une autre mise à jour du profil sur l'accueil
   // (série, badges) ne recompose pas la séance.
@@ -1198,6 +1201,7 @@ export default function App({
       const result: SessionResult = {
         ...partial,
         id: generateProfileId(),
+        localDay: true,
         kind: mode,
         factsPromoted: sessionPromoted.current.size,
         // Log par-question persisté pour diagnostic (cf. SessionResult.questions).
@@ -1209,7 +1213,7 @@ export default function App({
       const previousLastSessionDate = profile.lastSessionDate;
 
       const streakUpdate = applyStreakUpdate(profile, today);
-      const longestStreak = Math.max(profile.longestStreak, streakUpdate.currentStreak);
+      const dateField = LAST_SESSION_DATE_FIELD[subjectOf({ kind: mode })];
 
       const sessionHistory = [...profile.sessionHistory, result].slice(-SESSION_HISTORY_CAP);
       // Le parcours, lui, garde la séance pour toujours (cf. lib/journey).
@@ -1219,17 +1223,12 @@ export default function App({
       const updatedProfile: UserProfile = {
         ...profile,
         totalSessions: profile.totalSessions + 1,
-        currentStreak: streakUpdate.currentStreak,
-        longestStreak,
-        freezeSettledDate: streakUpdate.freezeSettledDate,
         // Flamme de série PARTAGÉE : une séance de n'importe quelle matière
         // maintient `lastSessionDate` (spec Verbito §7.2). Les deux dates par
         // matière, elles, disent seulement quelle tuile de l'accueil est déjà
         // faite aujourd'hui.
-        lastSessionDate: today,
-        [LAST_SESSION_DATE_FIELD[subjectOf({ kind: mode })]]: today,
-        streakFreezes: streakUpdate.streakFreezes,
-        freezeProgress: streakUpdate.freezeProgress,
+        ...streakAfterSession(profile, streakUpdate, today),
+        [dateField]: dayReached(profile[dateField], today),
         sessionHistory,
         journey,
       };
