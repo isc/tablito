@@ -751,6 +751,7 @@ interface Badge {
   </ul>
 
   <h4>Gels de série</h4>
+  <p>Le jour change à <strong>minuit, heure locale de l'appareil</strong> (séance du jour, série, révisions, badges). Jusqu'en décembre 2026 il changeait à minuit UTC : 1 h ou 2 h du matin à Paris, 19 h ou 20 h à New York. Les séances enregistrées depuis portent <code>localDay</code> ; la date d'une séance sans cette marque (version antérieure, ou autre appareil pas encore à jour) est tenue pour juste à un jour près, et le doute profite à l'enfant : pas de jour manqué, et la séance du jour reste proposée.</p>
   <p>Pour ne pas punir une absence isolée, l'enfant accumule des <strong>gels de série</strong> (❄️) qui sauvent la streak d'un jour manqué :</p>
   <ul>
     <li><strong>Acquisition :</strong> 1 gel gagné automatiquement tous les 7 jours <strong>joués</strong> d'affilée. Un jour sauvé par un gel ne compte pas : après un gel consommé, le décompte repart du jour de retour, et il faut rejouer 7 jours d'affilée pour en gagner un nouveau (sinon la série franchissait un palier grâce au trou, et le récap annonçait « gel utilisé » et « gel gagné » à la même séance). Plafond : <strong>2 gels en réserve</strong> — au-delà, les paliers supplémentaires ne donnent rien (le feature reste borné et lisible).</li>

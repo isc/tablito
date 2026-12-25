@@ -20,6 +20,7 @@
 import { bytesToBase64url, urlBase64ToUint8Array } from './codec';
 import { getActiveProfileId } from './storage';
 import { supabaseEnv, supabaseHeaders, supabaseRpc } from './supabase';
+import { todayISO } from './utils';
 import { loadWatchCredentials } from './watchStore';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -41,14 +42,6 @@ export function pushSupported(): boolean {
     'PushManager' in window &&
     'Notification' in window
   );
-}
-
-// Date du jour dans le fuseau local de l'appareil, format 'YYYY-MM-DD'.
-// On NE réutilise PAS todayISO() (qui est en UTC) : l'anti-nag se compare à la
-// date locale calculée par le serveur dans le fuseau stocké, et l'appareil
-// partage ce fuseau — donc on reste dans le même référentiel.
-function localToday(): string {
-  return new Date().toLocaleDateString('en-CA'); // en-CA → YYYY-MM-DD
 }
 
 function serialize(sub: PushSubscription): { endpoint: string; p256dh: string; auth: string } {
@@ -332,7 +325,7 @@ export async function syncLastSession(): Promise<void> {
   const [group, endpoint] = await Promise.all([activePushGroup(), currentEndpoint()]);
   // Le groupe comprend cet appareil, que l'appel y rattache.
   if (group) {
-    await markGroupSession(group, endpoint, localToday());
+    await markGroupSession(group, endpoint, todayISO());
     return;
   }
   if (!endpoint) return;
@@ -346,7 +339,7 @@ export async function syncLastSession(): Promise<void> {
     await fetch(`${url}/rest/v1/rpc/mark_reminder_session`, {
       method: 'POST',
       headers: baseHeaders,
-      body: JSON.stringify({ p_endpoint: endpoint, p_session_date: localToday() }),
+      body: JSON.stringify({ p_endpoint: endpoint, p_session_date: todayISO() }),
     });
   } catch {
     // best-effort

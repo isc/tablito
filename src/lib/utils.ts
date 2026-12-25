@@ -1,8 +1,26 @@
-/**
- * Returns today's date as an ISO string (YYYY-MM-DD).
- */
+/** Le jour courant (« AAAA-MM-JJ ») au fuseau de l'appareil : il change à minuit
+ *  heure locale. Jusqu'en décembre 2026 il changeait à minuit UTC (1 h ou 2 h du
+ *  matin à Paris, 19 h ou 20 h à New York) : cf. isToday et `localDay`. */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/**
+ * Cette date du profil est-elle celle d'aujourd'hui ? Un jour d'avance compte :
+ * le soir en Amérique, le jour UTC écrit par une version d'avant décembre 2026
+ * est déjà demain (et un autre appareil peut être dans un fuseau plus à l'est).
+ * Pas davantage : une horloge un temps déréglée fermerait les séances jusqu'à
+ * la date fautive.
+ */
+export function isToday(date: string | null | undefined, today: string): date is string {
+  return !!date && (date === today || date === addDays(today, 1));
+}
+
+/** Le jour où en est le profil : `today`, ou `date` si elle a un jour d'avance. */
+export function dayReached(date: string | null | undefined, today: string): string {
+  return isToday(date, today) ? date : today;
 }
 
 /**

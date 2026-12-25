@@ -636,6 +636,10 @@ export interface SessionResult {
   // séances antérieures, qui se comparent alors au contenu.
   id?: string;
   date: string;
+  // `date` est le jour LOCAL. Absent : séance écrite par une version d'avant
+  // décembre 2026, dont le jour changeait à minuit UTC ; à un jour près, donc,
+  // et le doute profite à la série (cf. lib/streak).
+  localDay?: true;
   // Matière de la séance : une séance n'en mélange jamais deux (§15.1). Sans
   // elle, l'espace parent traçait le temps de réponse moyen des maths et de la
   // conjugaison sur une même courbe — deux gestes qui n'ont ni la même nature

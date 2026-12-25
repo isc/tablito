@@ -19,7 +19,7 @@ import { CONJ_TENSES } from '../lib/conjugationFacts';
 import { countMastered, factsOf, masteryBuckets } from '../lib/leitner';
 import { getHardestFactsAcross, HARD_FACTS_WINDOW, type Subject } from '../lib/hardestFacts';
 import { getActiveStreak } from '../lib/streak';
-import { todayISO } from '../lib/utils';
+import { dayReached, todayISO } from '../lib/utils';
 import { useLang } from '../i18n/lang';
 import { useJourneyStrings } from '../i18n/journey';
 import { kindNames, useParentDashboardStrings } from '../i18n/parent';
@@ -109,7 +109,9 @@ export default function ParentOverview({ profile, onOpenPage, editable = false }
   const t = useParentDashboardStrings();
   const j = useJourneyStrings();
   const { lang } = useLang();
-  const today = todayISO();
+  // Le jour de l'enfant, s'il a un jour d'avance (il vit plus à l'est, ou son
+  // appareil date encore en UTC) : sa dernière séance est celle d'aujourd'hui.
+  const today = dayReached(profile.lastSessionDate, todayISO());
 
   // Conjugaison : visible dès qu'elle a été ouverte, jamais en anglais (spec
   // Verbito §9, matière fr-only).
