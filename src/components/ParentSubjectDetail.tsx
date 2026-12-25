@@ -26,6 +26,7 @@ import {
   sessionsOfSubject,
   type Subject,
 } from '../lib/hardestFacts';
+import { localDate } from '../lib/utils';
 import { useGuideBase } from '../i18n/lang';
 import { useParentDashboardStrings } from '../i18n/parent';
 import ProgressGrid from './ProgressGrid';
@@ -68,7 +69,7 @@ function EvolutionCard({ sessions }: { sessions: SessionResult[] }) {
   const series = useMemo(() => {
     const recent = sessions.slice(-EVOLUTION_WINDOW);
     if (recent.length < 2) return null;
-    const dates = recent.map((s) => t.formatShortDate(new Date(s.date)));
+    const dates = recent.map((s) => t.formatShortDate(localDate(s.date)));
     const accuracy = recent.map((s) => Math.round((s.correctCount / s.questionsCount) * 100));
     const speed = recent.map((s) => s.averageTimeMs / 1000);
     const points = (values: number[]) => values.map((value, i) => ({ date: dates[i], value }));
@@ -142,7 +143,7 @@ function SessionHistory({ sessions }: { sessions: SessionResult[] }) {
         <ul className="parent-session-history">
           {shown.map((session, i) => (
             <li key={i} className="parent-session-row">
-              <span className="parent-session-date">{t.formatLongDate(new Date(session.date))}</span>
+              <span className="parent-session-date">{t.formatLongDate(localDate(session.date))}</span>
               <span className="parent-session-score">
                 {session.correctCount}/{session.questionsCount}
               </span>

@@ -4,6 +4,7 @@ import type { UserProfile } from '../types';
 import Modal from './Modal';
 import { useBadgeDetailStrings } from '../i18n/progress';
 import { useLocale } from '../i18n/lang';
+import { localDate } from '../lib/utils';
 
 interface BadgeDetailModalProps {
   badge: BadgeDefinition;
@@ -77,7 +78,7 @@ export default function BadgeDetailModal({
         <div className="badge-detail-earned">
           <span className="badge-detail-earned-check" aria-hidden="true">✓</span>
           {t.unlockedOn(
-            new Date(earnedDate).toLocaleDateString(locale, {
+            localDate(earnedDate).toLocaleDateString(locale, {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
