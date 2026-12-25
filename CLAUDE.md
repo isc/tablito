@@ -64,10 +64,11 @@ App d'apprentissage des tables de multiplication (PWA, sans backend).
   le shell est versionné par build (remplacé à chaque déploiement),
   les médias lazy ont un cache par groupe (`audio`, `media`) versionné
   par le **contenu** du groupe — sans quoi chaque mise en ligne jetait
-  les images mystère et ~55 Mo de MP3 déjà téléchargés. Les images d'un
-  enfant (WebP, ~1,4 Mo pour ses huit thèmes) sont toutes gardées sur
-  l'appareil dès le lancement (`src/lib/mysteryImages.ts`). Une preview
-  partage l'origine de la prod : elle ne purge que ses propres caches. La
+  les images mystère et ~55 Mo de MP3 déjà téléchargés. Les images
+  mystère (WebP, ~2 Mo en tout) sont toutes gardées sur l'appareil dès le
+  lancement (`src/lib/mysteryImages.ts`). Une preview partage l'origine de la
+  prod : elle ne purge que ses caches, et le SW de prod ne touche pas à ses
+  fichiers. La
   liste des groupes vit dans `LAZY_GROUPS` (`scripts/cache-config.mjs`), source
   unique injectée dans le SW ; comportement verrouillé par
   `scripts/sw-cache.test.mjs`.

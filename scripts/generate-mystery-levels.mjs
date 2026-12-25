@@ -62,6 +62,7 @@ function makePipelines(size) {
     },
     {
       level: 2,
+      webp: { lossless: true }, // ses aplats y sont plus légers qu'avec perte
       // Aplat simple : flou moyen + posterize agressif (peu de niveaux
       // de couleur) pour un rendu "masses colorées".
       apply: (img) =>
@@ -155,17 +156,16 @@ async function main() {
   // (éviter le cumul blur + posterize sur un blur, qui n'est pas la même
   // chose qu'un blur fresh) et on les génère en parallèle.
   await Promise.all(
-    pipelines.map(async ({ level, apply }) => {
+    pipelines.map(async ({ level, apply, webp = { quality: 90 } }) => {
       const base = sharp(master)
         .extract({ left: offsetX, top: offsetY, width: squareSide, height: squareSide })
         .resize(size, size);
       // Deux temps : la palette du niveau 2 est une option de l'encodeur PNG, il
-      // faut l'avoir appliquée avant de passer en WebP. Lui seul est écrit sans
-      // perte, ses aplats y sont plus légers ; les autres pèsent ~15 fois moins
-      // qu'en PNG, ce qui permet à l'app de toutes les garder hors ligne.
+      // faut l'avoir appliquée avant de passer en WebP (~10 fois plus léger, ce
+      // qui permet à l'app de garder toutes les images hors ligne).
       const png = await apply(base).toColourspace('srgb').png().toBuffer();
       await sharp(png)
-        .webp({ effort: 6, ...(level === 2 ? { lossless: true } : { quality: 90 }) })
+        .webp({ effort: 6, ...webp })
         .toFile(join(out, `level-${level}.webp`));
       console.log(`✓ level-${level}.webp`);
     }),

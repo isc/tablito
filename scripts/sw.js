@@ -38,16 +38,16 @@
 
 const VERSION = __VERSION__
 const BASE = __BASE__
-// Une preview de PR partage l'origine de la prod, donc son CacheStorage : ses
-// caches portent son chemin, et elle ne purge que les siens (cf. activate).
-// Sans ça, ouvrir une preview sur un appareil effaçait les caches de la prod.
-const IS_PREVIEW = BASE !== '/'
-const PREFIX = IS_PREVIEW ? 'tablito:' + BASE + '-' : 'tablito-'
+// Une preview de PR partage l'origine de la prod, donc son CacheStorage. Ses
+// caches portent son chemin et chacun ne purge que son préfixe : sans ça, ouvrir
+// une preview sur un appareil effaçait les caches de la prod. Le préfixe de la
+// prod couvre celui des previews, ce qui débarrasse l'appareil des supprimées.
+const PREFIX = 'tablito-' + (BASE === '/' ? '' : BASE)
 const CACHE = PREFIX + VERSION
 const ASSETS = __ASSETS__
 
 // { groupe: [préfixes d'URL] } et { groupe: hash du contenu } — cf. LAZY_GROUPS
-// dans scripts/build.mjs, qui est la source unique de la liste.
+// dans scripts/cache-config.mjs, source unique de la liste.
 const LAZY_GROUPS = __LAZY_GROUPS__
 const LAZY_VERSIONS = __LAZY_VERSIONS__
 
@@ -100,16 +100,10 @@ self.addEventListener('install', (e) => {
   e.waitUntil(precache().then(() => self.skipWaiting()))
 })
 
-// La prod purge tout ce qu'elle ne connaît pas, previews comprises : c'est ce
-// qui débarrasse l'appareil des caches d'une preview supprimée.
-function isStale(key) {
-  return KEEP.indexOf(key) === -1 && (!IS_PREVIEW || key.startsWith(PREFIX))
-}
-
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter(isStale).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && !KEEP.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 })
@@ -118,6 +112,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return
   const url = new URL(e.request.url)
   if (url.origin !== self.location.origin) return
+  // Les previews vivent dans le scope de la prod, qui contrôle donc leur 1re
+  // visite. Les ranger ici les figerait : `caches.match` cherche dans tous les
+  // caches, et cette copie passerait avant celles de leur propre SW.
+  if (url.pathname.startsWith(BASE + 'previews/')) return
 
   // Navigation : cache-first sur le shell. Sert le `index.html` précaché
   // sans toucher au réseau → cold launch instantané. Les nouvelles versions
@@ -139,16 +137,15 @@ self.addEventListener('fetch', (e) => {
   // Autres GET : cache-first, lazy-cache au passage. `waitUntil` tient le SW en
   // vie jusqu'à la fin de l'écriture : la réponse est rendue dès les en-têtes, et
   // le navigateur a le droit d'arrêter le SW ensuite, écriture en cours ou non.
-  let stored
-  const response = caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
-    if (res.ok && res.type === 'basic') {
-      const clone = res.clone()
-      stored = caches.open(cacheNameFor(url.pathname)).then((c) => c.put(e.request, clone))
-    }
-    return res
-  }))
-  e.respondWith(response)
-  e.waitUntil(response.then(() => stored).catch(() => {}))
+  e.respondWith(
+    caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
+      if (res.ok && res.type === 'basic') {
+        const clone = res.clone()
+        e.waitUntil(caches.open(cacheNameFor(url.pathname)).then((c) => c.put(e.request, clone)))
+      }
+      return res
+    }))
+  )
 })
 
 // Push : rappel quotidien de séance ou recap hebdomadaire du suivi à distance

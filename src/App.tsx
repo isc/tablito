@@ -15,7 +15,6 @@ import type {
   SessionQuestionLog,
   Badge,
   BoxLevel,
-  MysteryTheme,
 } from './types';
 import { isWordItem } from './types';
 import { composeSession } from './lib/sessionComposer';
@@ -72,7 +71,7 @@ import {
   SESSION_HISTORY_CAP,
 } from './lib/storage';
 import { getFactKey } from './lib/facts';
-import { keepMysteryImagesCached, mysteryThemesOf } from './lib/mysteryImages';
+import { keepMysteryImagesCached } from './lib/mysteryImages';
 import { LAST_SESSION_DATE_FIELD, subjectOf } from './lib/hardestFacts';
 import { journeyEntryOf, unionJourney } from './lib/journey';
 import { getDivisionFactKey } from './lib/divisionFacts';
@@ -384,13 +383,12 @@ export default function App({
     navigator.storage?.persist?.().catch(() => {});
   }, []);
 
-  // Toutes les images mystère de l'enfant restent sur l'appareil, y compris
-  // celles des niveaux qu'il n'a pas encore ouverts (cf. lib/mysteryImages).
-  const mysteryThemes = profile ? mysteryThemesOf(profile).join() : '';
+  // Les images mystère restent sur l'appareil dès qu'un enfant y joue (un
+  // appareil qui ne fait que suivre n'en affiche pas).
+  const hasProfile = profile !== null;
   useEffect(() => {
-    if (!mysteryThemes) return;
-    return keepMysteryImagesCached(mysteryThemes.split(',') as MysteryTheme[]);
-  }, [mysteryThemes]);
+    if (hasProfile) return keepMysteryImagesCached();
+  }, [hasProfile]);
 
   // Reset le scroll à chaque changement d'écran. useLayoutEffect (synchrone,
   // pré-paint) plutôt que useEffect : avec useEffect, l'utilisateur voit

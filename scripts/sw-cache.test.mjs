@@ -117,8 +117,11 @@ function runSW(src, existingCaches, network = {}) {
 async function get(handlers, url) {
   const request = { method: 'GET', url: new URL(url, 'https://tablito.app').href, mode: 'no-cors' };
   const waits = [];
-  handlers.fetch({ request, respondWith: (p) => waits.push(p), waitUntil: (p) => waits.push(p) });
-  await Promise.all(waits);
+  let responded = null;
+  handlers.fetch({ request, respondWith: (p) => { responded = p; }, waitUntil: (p) => waits.push(p) });
+  const response = await responded;
+  await Promise.all(waits); // l'écriture en cache, que le SW doit déclarer
+  return response;
 }
 
 // Fait passer une NAVIGATION dans le handler `fetch`. Renvoie la réponse promise
@@ -163,29 +166,43 @@ describe('activate', () => {
   });
 });
 
-// Une preview de PR vit sur l'origine de la prod : même CacheStorage. L'ouvrir
-// sur un téléphone effaçait le shell de l'app installée (et ses médias, quand la
-// PR les changeait).
-describe('activate, preview et prod sur la même origine', () => {
+describe('preview et prod sur la même origine', () => {
   const BASE = '/previews/ma-pr/';
 
   it('une preview ne purge que ses propres caches', async () => {
     const prod = [SHELL_CACHE, AUDIO_CACHE, 'tablito-media-prod'];
     const { handlers, caches } = await loadSW(
-      [...prod, `tablito:${BASE}-20251231000000`, 'tablito:/previews/autre/-20251231000000'], {}, BASE,
+      [...prod, `tablito-${BASE}20251231000000`, 'tablito-/previews/autre/20251231000000'], {}, BASE,
     );
 
     await lifecycle(handlers, 'activate');
 
-    expect((await caches.keys()).sort()).toEqual([...prod, 'tablito:/previews/autre/-20251231000000'].sort());
+    expect((await caches.keys()).sort()).toEqual([...prod, 'tablito-/previews/autre/20251231000000'].sort());
   });
 
   it('la prod emporte les caches des previews', async () => {
-    const { handlers, caches } = await loadSW([MEDIA_CACHE, `tablito:${BASE}-20251231000000`]);
+    const { handlers, caches } = await loadSW([MEDIA_CACHE, `tablito-${BASE}20251231000000`]);
 
     await lifecycle(handlers, 'activate');
 
     expect(await caches.keys()).toEqual([MEDIA_CACHE]);
+  });
+
+  it('la prod laisse passer les fichiers des previews sans les ranger', async () => {
+    const { handlers, caches, fetched } = await loadSW();
+
+    expect(await get(handlers, `${BASE}src/App.js`)).toBe(null);
+
+    expect(fetched).toEqual([]);
+    expect(await caches.keys()).toEqual([]);
+  });
+
+  it('une preview range les siens sous son préfixe', async () => {
+    const { handlers, caches } = await loadSW([], {}, BASE);
+
+    await get(handlers, `${BASE}src/App.js`);
+
+    expect(await caches.keys()).toEqual([`tablito-${BASE}${VERSION}`]);
   });
 });
 
@@ -204,11 +221,8 @@ describe('lazy-cache', () => {
   it("tient le SW en vie jusqu'à la fin de l'écriture", async () => {
     let written = false;
     sw.caches.open = async () => ({ put: () => new Promise((r) => setTimeout(() => { written = true; r(); }, 20)) });
-    let kept;
-    const request = { method: 'GET', url: `${ORIGIN}/mystery/ocean/level-3.webp`, mode: 'no-cors' };
-    sw.handlers.fetch({ request, respondWith: () => {}, waitUntil: (p) => { kept = p; } });
 
-    await kept;
+    await get(sw.handlers, '/mystery/ocean/level-3.webp');
 
     expect(written).toBe(true);
   });
