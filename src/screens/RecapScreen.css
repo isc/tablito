@@ -145,6 +145,11 @@
   border-color: var(--sage);
 }
 
+.recap-milestone--ext {
+  background: var(--plum-soft);
+  border-color: var(--plum);
+}
+
 .recap-milestone-icon {
   font-size: 28px;
   line-height: 1;

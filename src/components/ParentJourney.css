@@ -11,6 +11,7 @@
 .parent-journey-series--mult { color: var(--indigo); }
 .parent-journey-series--div { color: #c28a14; }
 .parent-journey-series--rem { color: #d9452a; }
+.parent-journey-series--ext { color: var(--plum); }
 .parent-journey-series--conj { color: var(--sage); }
 .parent-journey-series--irr { color: var(--sky); }
 
