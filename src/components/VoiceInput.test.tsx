@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, act } from '@testing-library/preact';
+import { render, act, fireEvent } from '@testing-library/preact';
 import VoiceInput from './VoiceInput';
 
 // Pilote le retour d'isAndroid() par test : le composant coupe le micro
@@ -135,5 +135,33 @@ describe('VoiceInput — gestion du micro selon la plateforme', () => {
 
     emitFinal('56');
     expect(onSubmit).toHaveBeenCalledWith(56);
+  });
+});
+
+// Clavier de repli : trois ratés de reconnaissance, ou pas de reconnaissance du tout.
+describe('VoiceInput — clavier de repli', () => {
+  // Sans SpeechRecognition, le composant EST ce clavier.
+  const press = (keys: string) => {
+    for (const key of keys) act(() => void fireEvent.keyDown(window, { key }));
+  };
+
+  it('accepte les trois chiffres du niveau 4', () => {
+    const onSubmit = vi.fn();
+    render(<VoiceInput onSubmit={onSubmit} questionToken="q1" expectedValue={560} maxDigits={3} />);
+    press('560');
+    act(() => void fireEvent.keyDown(window, { key: 'Enter' }));
+    expect(onSubmit).toHaveBeenCalledWith(560);
+  });
+
+  it('repart à vide à l’étape du reste', () => {
+    const onSubmit = vi.fn();
+    const make = (token: string) => <VoiceInput onSubmit={onSubmit} questionToken={token} />;
+    const { rerender } = render(make('q1-quotient'));
+    press('6');
+    act(() => void fireEvent.keyDown(window, { key: 'Enter' }));
+    rerender(make('q1-reste'));
+    press('3');
+    act(() => void fireEvent.keyDown(window, { key: 'Enter' }));
+    expect(onSubmit.mock.calls).toEqual([[6], [3]]);
   });
 });

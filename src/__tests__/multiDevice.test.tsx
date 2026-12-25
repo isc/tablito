@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../App';
-import { addProfile, createNewProfile, getActiveProfileId, loadProfile } from '../lib/storage';
+import { addProfile, createNewProfile, getActiveProfileId, loadProfile, saveProfile } from '../lib/storage';
 import { joinAsPlayer, syncProfile } from '../lib/sync';
 import { todayISO } from '../lib/utils';
 import { addWatched, fetchWatched, startWatch } from '../lib/watch';
@@ -75,6 +75,22 @@ describe('un enfant, deux appareils', () => {
     expect(zoe.totalSessions).toBe(1);
     expect(zoe.lastMathSessionDate).toBe(today);
     expect(zoe.sessionHistory.map((s) => s.id)).toEqual(['sur-b']);
+  });
+
+  it('les verbes vus en classe cochés ailleurs arrivent, à chaque changement', async () => {
+    mockWatchServer({ otherCalls: 'ignore' });
+    await zoeOnTwoDevices();
+    for (const irrClassVerbs of [['go'], ['go', 'eat'], ['eat']]) {
+      onDevice('B');
+      const edited = { ...loadProfile()!, irrClassVerbs };
+      saveProfile(edited);
+      await syncProfile(getActiveProfileId()!, edited);
+      onDevice('A');
+      render(<App />);
+      await flush();
+      cleanup();
+      expect(loadProfile()!.irrClassVerbs).toEqual(irrClassVerbs);
+    }
   });
 
   it('les réponses d’une séance arrêtée partent au dépôt', async () => {

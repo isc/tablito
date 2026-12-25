@@ -25,6 +25,8 @@ interface VoiceInputProps {
   // Lecture d'un nombre seul (défaut : parseSpokenAnswer). Le reste du niveau 3
   // accepte aussi « rien », « ça tombe juste ».
   parseNumber?: Parse<number>;
+  // Clavier de repli : 3 chiffres au niveau 4 (cf. NumPad).
+  maxDigits?: number;
   // Niveau 3, étape du quotient (specs §12.5) : l'enfant peut donner le reste
   // dans la même phrase (« six, reste trois »), qui part alors par
   // `pair.onSubmit`. Le quotient juste dit seul n'est plus validé à la volée :
@@ -75,6 +77,7 @@ export default function VoiceInput({
   questionToken,
   expectedValue,
   parseNumber = parseSpokenAnswer,
+  maxDigits,
   pair,
 }: VoiceInputProps) {
   const [showKeypad, setShowKeypad] = useState(false);
@@ -300,10 +303,12 @@ export default function VoiceInput({
     };
   }, [isSupported, showKeypad, micPaused, start, abort, clearTrailingFinal]);
 
+  // La clé vide le clavier entre le quotient et le reste du niveau 3, où il ne
+  // passe pas par `disabled` : sans elle, 6 puis 3 donnait 63.
+  const keypad = <NumPad key={questionToken} onSubmit={onSubmit} disabled={disabled} maxDigits={maxDigits} />;
+
   // If unsupported, fall through to the keypad.
-  if (!isSupported) {
-    return <NumPad onSubmit={onSubmit} disabled={disabled} />;
-  }
+  if (!isSupported) return keypad;
 
   if (showKeypad) {
     return (
@@ -311,7 +316,7 @@ export default function VoiceInput({
         <div className="voice-fallback-msg">
           {t.hardToHear}
         </div>
-        <NumPad onSubmit={onSubmit} disabled={disabled} />
+        {keypad}
         <button
           className="voice-retry-btn"
           onClick={() => {

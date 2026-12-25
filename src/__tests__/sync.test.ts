@@ -23,6 +23,7 @@ async function syncHere(local = loadProfile()!): Promise<{ outcome: SyncOutcome;
   const outcome = await syncProfile(getActiveProfileId()!, local);
   const profile = outcome.status === 'merged' ? outcome.apply(local) : local;
   saveProfile(profile);
+  if (outcome.status === 'merged') outcome.commit();
   return { outcome, profile };
 }
 
@@ -163,6 +164,25 @@ describe('deux appareils pour un même enfant', () => {
     const b = (await syncHere()).profile;
     expect(b.sessionHistory.map((s) => s.id).sort()).toEqual(['a1', 'b1']);
     expect(rows.has(code)).toBe(true);
+  });
+
+  // App n'applique une fusion que sur un écran sûr : une séance peut se jouer,
+  // et se synchroniser, avant.
+  it('un réglage reçu mais pas encore appliqué n’est pas annulé par la synchro suivante', async () => {
+    const { code } = await pairTwoDevices();
+    const creds = loadWatchCredentials(getActiveProfileId()!)!;
+    expect(creds.code).toBe(code);
+    await syncHere({ ...loadProfile()!, name: 'Léa-Lou', irrClassVerbs: ['go', 'eat'] });
+
+    onDevice('A');
+    const pending = await syncProfile(getActiveProfileId()!, loadProfile()!);
+    expect(pending.status).toBe('merged');
+    const a = (await syncHere(play(loadProfile()!, '2026-10-23', true, 'a1'))).profile;
+    expect(a).toMatchObject({ name: 'Léa-Lou', irrClassVerbs: ['go', 'eat'], totalSessions: 41 });
+
+    onDevice('B');
+    const b = (await syncHere()).profile;
+    expect(b).toMatchObject({ name: 'Léa-Lou', irrClassVerbs: ['go', 'eat'], totalSessions: 41 });
   });
 
   it('un partage arrêté ailleurs rend le profil local', async () => {

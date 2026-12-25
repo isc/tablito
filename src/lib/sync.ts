@@ -104,8 +104,11 @@ export type SyncOutcome =
   // Le partage n'existe plus : le profil redevient local.
   | { status: 'revoked' }
   // Le dépôt apportait du neuf : `apply` le fusionne dans le profil d'App, tel
-  // qu'il sera au moment où App l'applique.
-  | { status: 'merged'; apply: (current: UserProfile) => UserProfile };
+  // qu'il sera au moment où App l'applique. `commit`, à appeler à ce moment-là,
+  // retient ce dépôt comme ancêtre commun. Pas avant : la copie locale n'a pas
+  // encore ses réglages, et la synchro suivante les prendrait pour un
+  // changement fait ici, donc les annulerait partout.
+  | { status: 'merged'; apply: (current: UserProfile) => UserProfile; commit: () => void };
 
 const IDLE: SyncOutcome = { status: 'idle' };
 
@@ -149,22 +152,33 @@ export async function syncProfile(
         return { status: 'revoked' };
       }
       // Hors ligne : le dépôt relu est intégré ici, et reste l'ancêtre commun.
-      if (published === 'offline') {
-        saveSyncBase(profileId, base);
-        break;
-      }
+      if (published === 'offline') break;
       known.set(creds.code, { stamp: published, profile: mine, content: mineContent });
     }
-    saveSyncBase(profileId, syncBaseOf(mine));
+    base = syncBaseOf(mine);
     break;
   }
+  const commit = () => {
+    if (base) saveSyncBase(profileId, base);
+  };
 
   // Première synchro de ce profil ici : la souscription push rejoint le groupe
   // de rappel des appareils de l'enfant (cf. lib/push).
   if (!startBase && !leave) void attachPushGroup();
-  if (mineContent === localContent) return IDLE;
+  if (mineContent === localContent) {
+    commit();
+    return IDLE;
+  }
+  // La copie locale a déjà ces réglages et cette série : l'ancêtre vaut tout de
+  // suite, même si la fusion apporte autre chose (la liste des appareils, à la
+  // première synchro).
+  if (stableStringify(base) === stableStringify(syncBaseOf(local))) commit();
   const merged = mine;
-  return { status: 'merged', apply: (current) => (current === local ? merged : merge(current, merged, startBase)) };
+  return {
+    status: 'merged',
+    apply: (current) => (current === local ? merged : merge(current, merged, startBase)),
+    commit,
+  };
 }
 
 /**

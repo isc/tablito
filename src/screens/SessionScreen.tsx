@@ -952,6 +952,7 @@ export default function SessionScreen({
   const copyToken = `copy-${currentIndex}-${conjCopyAttempts.current}`;
 
   const inputDisabled = numpadDisabled || quitAsked;
+  const maxDigits = currentItem.kind === 'ext' ? 3 : undefined;
 
   const maxDots = Math.min(questions.length, MAX_SESSION_QUESTIONS);
   const progressDots = Array.from({ length: maxDots }, (_, i) => {
@@ -1288,6 +1289,7 @@ export default function SessionScreen({
                     ? currentItem.remainder
                     : v.answer
                 }
+                maxDigits={maxDigits}
                 parseNumber={
                   currentItem.kind === 'ext'
                     ? parseSpokenLargeNumber
@@ -1312,7 +1314,7 @@ export default function SessionScreen({
                   key={inputStep}
                   onSubmit={handleAnswer}
                   disabled={inputDisabled}
-                  maxDigits={currentItem.kind === 'ext' ? 3 : undefined}
+                  maxDigits={maxDigits}
                 />
                 {STT_SUPPORTED && (
                   <button

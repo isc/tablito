@@ -10,7 +10,8 @@ import { childChip, childChips, sessionsShown } from './helpers/dom';
 import { mockSupabaseServer, mockWatchServer, stubSupabaseEnv } from './helpers/watchServer';
 // Préchauffe les chunks lazy (espace parent, et sa page Nouveautés) pour que
 // leur React.lazy() se résolve en synchrone dans les tests qui les ouvrent.
-import '../screens/ParentDashboard';
+import ParentDashboard from '../screens/ParentDashboard';
+import { LangProvider } from '../i18n/LangProvider';
 import '../screens/ChangelogScreen';
 // Idem pour la synchro, chargée au clic sur « Faire jouer … ici aussi ».
 import '../lib/sync';
@@ -720,5 +721,47 @@ describe('ligne de fraîcheur de l’enfant suivi', () => {
     await flush();
     expect(sessionsShown()).toBe('10');
     expect(line()).toEqual({ text: "Mis à jour à l'instant", alert: false });
+  });
+});
+
+describe('changer d’enfant pendant la relecture', () => {
+  it('revenir sur l’enfant suivi relance la relecture abandonnée', async () => {
+    mockWatchServer({ otherCalls: 'ignore' });
+    await seedWatcherOnly('Zoé', 9);
+    const tom = createNewProfile('Tom');
+    addProfile(tom);
+    // La première relecture reste en vol (réseau lent) jusqu'à `release`.
+    const server = globalThis.fetch;
+    let release = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(server).mockImplementationOnce(async (...args) => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return server(...args);
+      }),
+    );
+    const noop = () => {};
+    render(
+      <LangProvider>
+        <ParentDashboard
+          profile={tom}
+          onExport={noop}
+          onRestore={noop}
+          onAddProfile={noop}
+          onDeleteProfile={noop}
+          page={null}
+          onOpenPage={noop}
+          onUpdateProfile={noop}
+          onProfileInstalled={noop}
+        />
+      </LangProvider>,
+    );
+    await act(async () => void fireEvent.click(childChip('Zoé')));
+    await act(async () => void fireEvent.click(childChip('Tom')));
+    release();
+    await flush();
+    await act(async () => void fireEvent.click(childChip('Zoé')));
+    await flush();
+    expect(sessionsShown()).toBe('9');
   });
 });

@@ -1,6 +1,7 @@
 import { medallionColorFor, progressPercent } from '../lib/badges';
 import { useBadgeStrings } from '../i18n/progress';
 import { useLocale } from '../i18n/lang';
+import { localDate } from '../lib/utils';
 
 interface BadgeProps {
   badge: {
@@ -51,7 +52,7 @@ export default function Badge({ badge, earned, earnedDate, progress, onClick }: 
       <div className="badge-name">{badge.name}</div>
       {earned && earnedDate ? (
         <div className="badge-date">
-          {new Date(earnedDate).toLocaleDateString(locale, {
+          {localDate(earnedDate).toLocaleDateString(locale, {
             day: 'numeric',
             month: 'short',
           })}
