@@ -36,7 +36,7 @@
 // Les marqueurs de version, de base path et de liste d'assets sont
 // substitués par scripts/build.mjs.
 
-const VERSION = "20261214121946"
+const VERSION = "20261225152617"
 const CACHE = 'tablito-' + VERSION
 const BASE = "/"
 const ASSETS = [
