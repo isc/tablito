@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": ["components/ExtendedStrategyHint.tsx"],
-  "sourcesContent": ["import type { ExtendedStrategy } from '../lib/extendedStrategies';\nimport StrategyHintShell from './StrategyHintShell';\nimport { useStrategyHintStrings } from '../i18n/strategies';\n\ninterface ExtendedStrategyHintProps {\n  strategy: ExtendedStrategy;\n  variant?: 'feedback' | 'intro';\n}\n\n// Variante niveau 4 : \u00AB pense en dizaines \u00BB (specs \u00A712bis.4). L'\u00E9l\u00E9ment central\n// est le fait de table compt\u00E9 en dizaines.\nexport default function ExtendedStrategyHint({ strategy, variant = 'feedback' }: ExtendedStrategyHintProps) {\n  const t = useStrategyHintStrings();\n  return (\n    <StrategyHintShell\n      variant={variant}\n      title={strategy.title}\n      lines={[\n        strategy.intro,\n        <span className=\"strategy-hint-pivot\">{strategy.pivot}</span>,\n        strategy.conclusion,\n      ]}\n      eyebrow={t.eyebrowDiv}\n    />\n  );\n}\n"],
-  "mappings": "AAmBQ,cAAAA,MAAA,qBAlBR,OAAOC,MAAuB,sBAC9B,OAAS,0BAAAC,MAA8B,qBASxB,SAARC,EAAsC,CAAE,SAAAC,EAAU,QAAAC,EAAU,UAAW,EAA8B,CAC1G,MAAMC,EAAIJ,EAAuB,EACjC,OACEF,EAACC,EAAA,CACC,QAASI,EACT,MAAOD,EAAS,MAChB,MAAO,CACLA,EAAS,MACTJ,EAAC,QAAK,UAAU,sBAAuB,SAAAI,EAAS,MAAM,EACtDA,EAAS,UACX,EACA,QAASE,EAAE,WACb,CAEJ",
-  "names": ["jsx", "StrategyHintShell", "useStrategyHintStrings", "ExtendedStrategyHint", "strategy", "variant", "t"]
-}
