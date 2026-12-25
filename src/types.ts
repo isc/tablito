@@ -701,13 +701,8 @@ export const BADGE_IDS = {
   EXT_PREMIERE_MAITRISE: 'ext-premiere-maitrise',
   EXT_TABLE_PREFIX: 'ext-table-',
   EXT_GENIE: 'ext-genie',
-  // Matière conjugaison (spec Verbito §7.2) : 3 badges de temps + 7 badges de
-  // verbe irrégulier. Masqués tant que la matière n'a pas été ouverte (et
-  // toujours en anglais, la matière étant fr-only). Les identifiants complets
-  // vivent dans lib/conjugationComposer (CONJ_TENSE_BADGE_ID, conjVerbBadgeId)
-  // — ces préfixes sont là pour les filtres (`id.startsWith(...)`).
-  CONJ_TENSE_PREFIX: 'conj-temps-',
-  CONJ_VERB_PREFIX: 'conj-verbe-',
+  // Matière conjugaison : ses identifiants vivent dans lib/conjugationComposer
+  // (CONJ_TENSE_BADGE_ID, conjVerbBadgeId).
   // Verbes irréguliers anglais (specs §16.9) : un badge par famille
   // consolidée. Masqués tant que la matière n'a pas été ouverte.
   IRR_FAMILY_PREFIX: 'irr-famille-',

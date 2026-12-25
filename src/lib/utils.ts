@@ -6,10 +6,6 @@ export function todayISO(): string {
 }
 
 /**
- * Returns the number of calendar days between two ISO date strings.
- * Positive if dateB is after dateA.
- */
-/**
  * Décale une date nue « YYYY-MM-DD » de `days` jours.
  * Arithmétique en UTC : avec les accesseurs locaux, la veille du lendemain
  * d'une bascule d'heure d'été retombe un jour trop tôt (Europe/Paris,
@@ -28,6 +24,10 @@ export function localDate(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/**
+ * Returns the number of calendar days between two ISO date strings.
+ * Positive if dateB is after dateA.
+ */
 export function daysBetween(dateA: string, dateB: string): number {
   const a = new Date(dateA);
   const b = new Date(dateB);
