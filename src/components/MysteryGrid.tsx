@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { MysteryTheme, BoxLevel } from '../types';
 import DotGrid from './DotGrid';
+import { mysteryImageUrl } from '../lib/mysteryImages';
 import { useBoxLevelStrings, useMysteryGridStrings } from '../i18n/progress';
 
 export interface MysteryCell {
@@ -19,10 +20,6 @@ export interface MysteryCell {
 }
 
 const HEADERS = [2, 3, 4, 5, 6, 7, 8, 9];
-
-// Les PNG par niveau sont produits par scripts/generate-mystery-levels.mjs et
-// servis depuis public/mystery/<theme>/level-{1..5}.png.
-const BASE = import.meta.env.BASE_URL;
 
 interface MysteryGridProps {
   theme: MysteryTheme;
@@ -70,7 +67,7 @@ export default function MysteryGrid({ theme, cellFor, size }: MysteryGridProps) 
               const style =
                 cell.level > 0
                   ? {
-                      backgroundImage: `url(${BASE}mystery/${theme}/level-${cell.level}.png)`,
+                      backgroundImage: `url(${mysteryImageUrl(theme, cell.level)})`,
                       backgroundSize: `${side * 100}% ${side * 100}%`,
                       backgroundPosition: `${(colIdx / last) * 100}% ${(rowIdx / last) * 100}%`,
                     }

@@ -71,6 +71,7 @@ import {
   SESSION_HISTORY_CAP,
 } from './lib/storage';
 import { getFactKey } from './lib/facts';
+import { keepMysteryImagesCached } from './lib/mysteryImages';
 import { LAST_SESSION_DATE_FIELD, subjectOf } from './lib/hardestFacts';
 import { journeyEntryOf, unionJourney } from './lib/journey';
 import { getDivisionFactKey } from './lib/divisionFacts';
@@ -372,34 +373,22 @@ export default function App({
   // Si on tourne en standalone (PWA installée), le flag "skip" du navigateur
   // n'a plus d'utilité. On nettoie pour qu'un éventuel retour navigateur
   // (uninstall) reparte sur la landing.
+  //
+  // On demande aussi au navigateur de ne pas vider les caches de l'app quand
+  // l'appareil manque de place : par défaut il en a le droit, et les images
+  // mystère repartaient alors sur le réseau.
   useEffect(() => {
-    if (isStandalone()) clearInstallSkipped();
+    if (!isStandalone()) return;
+    clearInstallSkipped();
+    navigator.storage?.persist?.().catch(() => {});
   }, []);
 
-  // /mystery/* est exclu du précache SW (cf. scripts/build.mjs : install
-  // lourd). On warm-cache les 5 niveaux dès qu'on connaît le thème, sinon
-  // une carte qui passe en boîte 5 hors-ligne déclenche son 1er fetch et
-  // affiche un blanc. Différé après idle + SW ready, sans quoi les fetches
-  // partent avant l'activation du SW et n'atterrissent que dans le HTTP
-  // cache — perdues à la prochaine cold launch hors-ligne.
-  const theme = profile?.mysteryTheme;
+  // Les images mystère restent sur l'appareil dès qu'un enfant y joue (un
+  // appareil qui ne fait que suivre n'en affiche pas).
+  const hasProfile = profile !== null;
   useEffect(() => {
-    if (!theme) return;
-    const base = import.meta.env.BASE_URL;
-    const warmup = () => {
-      navigator.serviceWorker?.ready.finally(() => {
-        for (let level = 1; level <= 5; level++) {
-          fetch(`${base}mystery/${theme}/level-${level}.png`).catch(() => {});
-        }
-      });
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(warmup, { timeout: 3000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(warmup, 1500);
-    return () => window.clearTimeout(id);
-  }, [theme]);
+    if (hasProfile) return keepMysteryImagesCached();
+  }, [hasProfile]);
 
   // Reset le scroll à chaque changement d'écran. useLayoutEffect (synchrone,
   // pré-paint) plutôt que useEffect : avec useEffect, l'utilisateur voit

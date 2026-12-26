@@ -2,7 +2,7 @@
 //
 // Le point sensible : les médias lourds (images mystère, MP3) sont lazy-cachés
 // et NE DOIVENT PAS être jetés par le `activate` d'un nouveau build. Ils l'ont
-// été pendant longtemps (un seul cache, versionné par build) → ~13 Mo d'images
+// été pendant longtemps (un seul cache, versionné par build) → les images
 // et ~55 Mo d'audio repartaient sur le réseau à chaque déploiement.
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
@@ -53,10 +53,10 @@ class FakeCaches {
 }
 
 // Charge sw.js avec ses marqueurs substitués (ce que fait scripts/build.mjs).
-async function loadSW(existingCaches = [], network = {}) {
+async function loadSW(existingCaches = [], network = {}, base = '/') {
   const src = (await fs.readFile(SW_SRC, 'utf8'))
     .replaceAll('__VERSION__', JSON.stringify(VERSION))
-    .replaceAll('__BASE__', JSON.stringify('/'))
+    .replaceAll('__BASE__', JSON.stringify(base))
     .replaceAll('__ASSETS__', JSON.stringify(['/index.html']))
     .replaceAll('__LAZY_GROUPS__', JSON.stringify(LAZY_GROUPS))
     .replaceAll('__LAZY_VERSIONS__', JSON.stringify(LAZY_VERSIONS))
@@ -116,9 +116,12 @@ function runSW(src, existingCaches, network = {}) {
 // Fait passer une requête GET dans le handler `fetch` et attend la réponse.
 async function get(handlers, url) {
   const request = { method: 'GET', url: new URL(url, 'https://tablito.app').href, mode: 'no-cors' };
-  let responded;
-  handlers.fetch({ request, respondWith: (p) => { responded = p; } });
-  await responded;
+  const waits = [];
+  let responded = null;
+  handlers.fetch({ request, respondWith: (p) => { responded = p; }, waitUntil: (p) => waits.push(p) });
+  const response = await responded;
+  await Promise.all(waits); // l'écriture en cache, que le SW doit déclarer
+  return response;
 }
 
 // Fait passer une NAVIGATION dans le handler `fetch`. Renvoie la réponse promise
@@ -163,16 +166,65 @@ describe('activate', () => {
   });
 });
 
+describe('preview et prod sur la même origine', () => {
+  const BASE = '/previews/ma-pr/';
+
+  it('une preview ne purge que ses propres caches', async () => {
+    const prod = [SHELL_CACHE, AUDIO_CACHE, 'tablito-media-prod'];
+    const { handlers, caches } = await loadSW(
+      [...prod, `tablito-${BASE}20251231000000`, 'tablito-/previews/autre/20251231000000'], {}, BASE,
+    );
+
+    await lifecycle(handlers, 'activate');
+
+    expect((await caches.keys()).sort()).toEqual([...prod, 'tablito-/previews/autre/20251231000000'].sort());
+  });
+
+  it('la prod emporte les caches des previews', async () => {
+    const { handlers, caches } = await loadSW([MEDIA_CACHE, `tablito-${BASE}20251231000000`]);
+
+    await lifecycle(handlers, 'activate');
+
+    expect(await caches.keys()).toEqual([MEDIA_CACHE]);
+  });
+
+  it('la prod laisse passer les fichiers des previews sans les ranger', async () => {
+    const { handlers, caches, fetched } = await loadSW();
+
+    expect(await get(handlers, `${BASE}src/App.js`)).toBe(null);
+
+    expect(fetched).toEqual([]);
+    expect(await caches.keys()).toEqual([]);
+  });
+
+  it('une preview range les siens sous son préfixe', async () => {
+    const { handlers, caches } = await loadSW([], {}, BASE);
+
+    await get(handlers, `${BASE}src/App.js`);
+
+    expect(await caches.keys()).toEqual([`tablito-${BASE}${VERSION}`]);
+  });
+});
+
 describe('lazy-cache', () => {
   let sw;
   beforeEach(async () => { sw = await loadSW(); });
 
   it('écrit une image mystère dans le cache média, pas dans le shell', async () => {
-    await get(sw.handlers, '/mystery/ocean/level-3.png');
+    await get(sw.handlers, '/mystery/ocean/level-3.webp');
 
     expect([...(await sw.caches.open(MEDIA_CACHE)).entries.keys()])
-      .toEqual(['https://tablito.app/mystery/ocean/level-3.png']);
+      .toEqual(['https://tablito.app/mystery/ocean/level-3.webp']);
     expect((await sw.caches.open(SHELL_CACHE)).entries.size).toBe(0);
+  });
+
+  it("tient le SW en vie jusqu'à la fin de l'écriture", async () => {
+    let written = false;
+    sw.caches.open = async () => ({ put: () => new Promise((r) => setTimeout(() => { written = true; r(); }, 20)) });
+
+    await get(sw.handlers, '/mystery/ocean/level-3.webp');
+
+    expect(written).toBe(true);
   });
 
   it('écrit un MP3 dans le cache audio', async () => {
@@ -188,10 +240,10 @@ describe('lazy-cache', () => {
   });
 
   it('ne retouche pas le réseau pour un média déjà caché', async () => {
-    await get(sw.handlers, '/mystery/ocean/level-3.png');
-    await get(sw.handlers, '/mystery/ocean/level-3.png');
+    await get(sw.handlers, '/mystery/ocean/level-3.webp');
+    await get(sw.handlers, '/mystery/ocean/level-3.webp');
 
-    expect(sw.fetched).toEqual(['https://tablito.app/mystery/ocean/level-3.png']);
+    expect(sw.fetched).toEqual(['https://tablito.app/mystery/ocean/level-3.webp']);
   });
 });
 

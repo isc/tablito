@@ -14,13 +14,13 @@
  *
  * Exemples :
  *   node scripts/generate-mystery-levels.mjs masters/forest.png
- *   # → public/mystery/forest/level-{1..5}.png  (512×512 par défaut)
+ *   # → public/mystery/forest/level-{1..5}.webp  (512×512 par défaut)
  *
  *   node scripts/generate-mystery-levels.mjs masters/ocean.png --size 768
- *   # → public/mystery/ocean/level-{1..5}.png  (768×768)
+ *   # → public/mystery/ocean/level-{1..5}.webp  (768×768)
  *
  *   node scripts/generate-mystery-levels.mjs masters/city.png --out public/mystery/ville
- *   # → public/mystery/ville/level-{1..5}.png
+ *   # → public/mystery/ville/level-{1..5}.webp
  *
  * Le master doit être carré (1:1). S'il ne l'est pas, il est recadré au
  * centre pour rester carré avant d'être redimensionné à la taille cible.
@@ -62,6 +62,7 @@ function makePipelines(size) {
     },
     {
       level: 2,
+      webp: { lossless: true }, // ses aplats y sont plus légers qu'avec perte
       // Aplat simple : flou moyen + posterize agressif (peu de niveaux
       // de couleur) pour un rendu "masses colorées".
       apply: (img) =>
@@ -155,13 +156,18 @@ async function main() {
   // (éviter le cumul blur + posterize sur un blur, qui n'est pas la même
   // chose qu'un blur fresh) et on les génère en parallèle.
   await Promise.all(
-    pipelines.map(async ({ level, apply }) => {
+    pipelines.map(async ({ level, apply, webp = { quality: 90 } }) => {
       const base = sharp(master)
         .extract({ left: offsetX, top: offsetY, width: squareSide, height: squareSide })
         .resize(size, size);
-      const outputPath = join(out, `level-${level}.png`);
-      await apply(base).toColourspace('srgb').png().toFile(outputPath);
-      console.log(`✓ level-${level}.png`);
+      // Deux temps : la palette du niveau 2 est une option de l'encodeur PNG, il
+      // faut l'avoir appliquée avant de passer en WebP (~10 fois plus léger, ce
+      // qui permet à l'app de garder toutes les images hors ligne).
+      const png = await apply(base).toColourspace('srgb').png().toBuffer();
+      await sharp(png)
+        .webp({ effort: 6, ...webp })
+        .toFile(join(out, `level-${level}.webp`));
+      console.log(`✓ level-${level}.webp`);
     }),
   );
 
